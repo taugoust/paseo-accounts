@@ -126,7 +126,7 @@ class CopilotLogin extends ProgressEmitter implements LoginHandle {
   }
 
   async submitCode(): Promise<void> {
-    throw new Error("Copilot signs in on GitHub's page; there's no code to paste here.");
+    throw new Error("Copilot signs in on GitHub's page. There's no code to paste here.");
   }
 
   cancel(): void {

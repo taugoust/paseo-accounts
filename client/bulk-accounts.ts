@@ -113,30 +113,30 @@ export async function bulkChangeAccounts(
     }
     seen.add(agentId);
     if (mixed) {
-      add(agentId, "skipped", "Mixed incompatible selections; choose one provider group.");
+      add(agentId, "skipped", "Mixed incompatible selections. Choose one provider group.");
       continue;
     }
     if (!initial.state || initial.error || !selection.group || !selection.matchesSource) {
-      add(agentId, "skipped", "Source state, selection or account unavailable; refresh and retry.");
+      add(agentId, "skipped", "Source state, selection or account unavailable. Refresh and retry.");
       continue;
     }
     if (!currentSource(isCurrentSource)) {
-      add(agentId, "skipped", "Source host or selection changed; refresh and retry.");
+      add(agentId, "skipped", "Source host or selection changed. Refresh and retry.");
       continue;
     }
     try {
       await store.refresh({ fresh: true });
     } catch {
-      add(agentId, "skipped", "Fresh source state unavailable; refresh and retry.");
+      add(agentId, "skipped", "Fresh source state unavailable. Refresh and retry.");
       continue;
     }
     if (!currentSource(isCurrentSource)) {
-      add(agentId, "skipped", "Source host or selection changed; refresh and retry.");
+      add(agentId, "skipped", "Source host or selection changed. Refresh and retry.");
       continue;
     }
     const { state, error } = store.current;
     if (!state || error) {
-      add(agentId, "skipped", "Fresh source state unavailable; refresh and retry.");
+      add(agentId, "skipped", "Fresh source state unavailable. Refresh and retry.");
       continue;
     }
     const agent = state.agents.find((row) => row.agentId === agentId);
@@ -161,7 +161,7 @@ export async function bulkChangeAccounts(
       continue;
     }
     if (!currentSource(isCurrentSource)) {
-      add(agentId, "skipped", "Source host or selection changed; refresh and retry.");
+      add(agentId, "skipped", "Source host or selection changed. Refresh and retry.");
       continue;
     }
     try {
@@ -174,7 +174,7 @@ export async function bulkChangeAccounts(
       } else if (summary.continuedIn) {
         add(agentId, "skipped", "Server continued in a new agent, not an in-place change.", summary);
       } else if (summary.deferred.includes(agentId)) {
-        add(agentId, "skipped", "Server deferred the change after preflight; it has not moved yet.", summary);
+        add(agentId, "skipped", "Server deferred the change after preflight. It has not moved yet.", summary);
       } else if (summary.reopened.includes(agentId)) {
         add(agentId, "changed", "Reopened on the selected account.", summary);
       } else {

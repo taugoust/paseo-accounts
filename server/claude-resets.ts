@@ -121,7 +121,7 @@ export function parseClaudeResets(block: unknown, now: number = Date.now()): Cla
   } else if (next.useRequiresLimit && !atLimit) {
     blockedReason = "Can be used once this account hits a limit.";
   } else if (!next.usableNow) {
-    blockedReason = "Not usable right now; try again in a minute.";
+    blockedReason = "Not usable right now. Try again in a minute.";
   }
 
   return {

@@ -47,7 +47,7 @@ export function describeRow(row: SwitchRow): string {
   if (row.reason === "exhausted") {
     const reset = formatResetIn(row.resetsAt);
     return `Every ${FAMILY_LABEL[row.family]} account is at its limit${
-      reset ? `; ${row.from ?? "this one"} resets ${reset}` : ""
+      reset ? `. ${row.from ?? "This one"} resets ${reset}` : ""
     }. Add another account, use a banked reset from the account button, or wait.${row.detail ? ` ${row.detail}` : ""}`;
   }
   if (row.outcome === "reset") {

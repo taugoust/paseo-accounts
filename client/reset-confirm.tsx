@@ -93,7 +93,7 @@ export function ResetConfirm({
           tone="primary"
           icon="TimerReset"
           label="Yes, use my reset"
-          tooltip="Spend one banked reset now; it can't be undone"
+          tooltip="Spend one banked reset now. It can't be undone"
           tooltipAlign="end"
           busy={busy}
           disabled={!resets.usableNow}

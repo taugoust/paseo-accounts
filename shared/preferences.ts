@@ -3,7 +3,7 @@ import { z } from "zod";
 
 /** Sent after a switch or a reset, so it must read right for both. */
 export const DEFAULT_CONTINUE_PROMPT =
-	"You were interrupted by a usage limit; that has been sorted out. Continue exactly where you left off.";
+	"You were interrupted by a usage limit. That has been sorted out. Continue exactly where you left off.";
 
 export const preferences = defineSettings({
 	id: "preferences",

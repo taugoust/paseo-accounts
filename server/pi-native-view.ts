@@ -41,7 +41,7 @@ export const isNativePiAccount = (id: string) => id.startsWith(PREFIX);
 export function refusePiManagement(id: string) {
   if (isNativePiAccount(id))
     throw new Error(
-      "This control isn't supported for Pi accounts; use the Pi account manager for sign-in, rename, removal, defaults and switching.",
+      "This control isn't supported for Pi accounts. Use the Pi account manager for sign-in, rename, removal, defaults and switching.",
     );
 }
 type StoredProfile = {
@@ -300,7 +300,7 @@ export class NativePiAccounts {
                 codeUrl: null,
                 userCode: null,
                 message:
-                  "Complete the Pi sign-in prompt; this view refreshes automatically.",
+                  "Complete the Pi sign-in prompt. This view refreshes automatically.",
                 startedAt: new Date().toISOString(),
               });
             const selected = snapshot.currentAccountId;
@@ -407,7 +407,7 @@ export class NativePiAccounts {
     const warnings = [...base.warnings];
     if (unavailable)
       warnings.push(
-        `${unavailable} Pi sessions are not connected to the live account switcher; their current selection is left unknown.`,
+        `${unavailable} Pi sessions are not connected to the live account switcher. Their current selection is left unknown.`,
       );
     if (discoveryUnavailable)
       warnings.push(
@@ -415,7 +415,7 @@ export class NativePiAccounts {
       );
     if (!complete && !discoveryUnavailable)
       warnings.push(
-        "Pi session discovery reached its page limit; the conversation list may be incomplete.",
+        "Pi session discovery reached its page limit. The conversation list may be incomplete.",
       );
     return {
       ...base,
@@ -509,7 +509,7 @@ export class NativePiAccounts {
       throw new Error("The selected Pi conversation is no longer available.");
     if (!isCodexModel(current.model))
       throw new Error(
-        "Only Pi conversations on a Codex model use these accounts; choose a Codex model first.",
+        "Only Pi conversations on a Codex model use these accounts. Choose a Codex model first.",
       );
     const status = await this.controls.status(
       { agentId, workspaceId: current.workspaceId, providerId: PI_PROVIDER },
@@ -527,11 +527,11 @@ export class NativePiAccounts {
       return skipped;
     if (!status.sessionId || !status.runtimeEpoch || status.sessionId !== snapshot.sessionId)
       throw new Error(
-        "The Pi account service returned stale or missing session metadata; no switch was sent.",
+        "The Pi account service returned stale or missing session metadata. No switch was sent.",
       );
     if (snapshot.providerId !== PI_PROVIDER)
       throw new Error(
-        "The Pi account service returned the wrong provider; no switch was sent.",
+        "The Pi account service returned the wrong provider. No switch was sent.",
       );
     if (name && !snapshot.accounts.some((a) => a.id === name))
       throw new Error(
@@ -563,7 +563,7 @@ export class NativePiAccounts {
       return skipped;
     if (result.ok !== true)
       throw new Error(
-        `Pi account switch failed (${result.reason}); refresh before retrying.`,
+        `Pi account switch failed (${result.reason}). Refresh before retrying.`,
       );
     if (result.snapshot.providerId !== PI_PROVIDER)
       throw new Error(
