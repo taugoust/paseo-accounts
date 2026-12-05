@@ -114,7 +114,7 @@ export function PreferenceSections({ theme, store }: { theme: PluginSurfaceProps
         <SettingsCard>
           <SettingsInput
             label="Switch early at (% used)"
-            hint="When an agent's turn ends on an account at least this full, it moves to one with room before its next turn, instead of stopping halfway through a task. 50 to 99; 100 turns it off."
+            hint="When an agent's turn ends on an account at least this full, it moves to one with room before its next turn, instead of stopping halfway through a task. 50 to 99. 100 turns it off."
             initialValue={String(settings.values.switchAt)}
             placeholder="92"
             onChangeText={setSwitchAt}

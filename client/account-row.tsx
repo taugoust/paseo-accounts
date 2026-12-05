@@ -322,7 +322,7 @@ function AccountDetail({
 	const canSignOut =
 		(account.family === "claude" || account.family === "codex") && !signedOut;
 	const moved = (done: string, count: number) =>
-		count > 0 ? `${done}; ${count} agent(s) moved` : done;
+		count > 0 ? `${done}. ${count} agent(s) moved` : done;
 	const remove = () =>
 		run("remove", async () => {
 			const result = await store.rpc(removeAccount, { accountId: account.id });
@@ -616,7 +616,7 @@ function AccountDetail({
 						{piAccount
 							? "This permanently removes the profile from Pi’s canonical account store. Switch live Pi sessions away first. Sessions that are offline may fail closed when resumed and will need a new account selection."
 							: account.family !== "codex"
-								? "This signs the account out on this machine and deletes its saved login. Agents using it move to the default account; their conversations are kept."
+								? "This signs the account out on this machine and deletes its saved login. Agents using it move to the default account. Their conversations are kept."
 								: "This signs the account out on this machine and deletes its saved login. New agents use the default account. Existing ChatGPT conversations on it can't move, so start new agents for them."}
 					</Text>
 					<View
@@ -971,7 +971,7 @@ export function FoldersModal({
 						theme={theme}
 						tone="primary"
 						label="Save"
-						tooltip="Save the folders; agents in them move to this account"
+						tooltip="Save the folders. Agents in them move to this account"
 						tooltipAlign="end"
 						busy={saving}
 						onPress={() => void save()}

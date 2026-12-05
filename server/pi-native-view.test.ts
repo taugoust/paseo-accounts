@@ -97,7 +97,7 @@ describe("Codex-only native Pi accounts", () => {
     expect(out.agents).toEqual([]);
     // Only the local model counts as not connected.
     expect(out.warnings.filter((warning) => warning.includes(NOT_CONNECTED))).toEqual([
-      `1 ${NOT_CONNECTED}; their current selection is left unknown.`,
+      `1 ${NOT_CONNECTED}. Their current selection is left unknown.`,
     ]);
   });
   it("gives openai/ agents no route and no warning next to a connected Codex agent", async () => {

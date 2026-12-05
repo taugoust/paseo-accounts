@@ -208,7 +208,7 @@ export function AddAccountModal({
         <Modal.Content>
           <Text style={text.body}>
             Adds a Codex profile to the existing pi-accounts store. Pi must be
-            idle; credentials stay in Pi’s protected account file.
+            idle. Credentials stay in Pi’s protected account file.
           </Text>
           <TextInput
             accessibilityLabel="Pi account name"
@@ -230,7 +230,7 @@ export function AddAccountModal({
             <View style={{ gap: 10 }}>
               <Waiting
                 theme={theme}
-                label="Complete the sign-in prompt; waiting for the shared account store…"
+                label="Complete the sign-in prompt. Waiting for the shared account store…"
               />
               <Button
                 theme={theme}

@@ -105,7 +105,7 @@ export function AccountsSurface(props: PluginSurfaceProps & { store: AccountsSto
             <Text style={text.danger}>
               {offline
                 ? `Can't reach ${host.label}. Its accounts are saved on that machine${
-                    state ? "; this is how they looked last." : " and show up here once it reconnects."
+                    state ? ". This is how they looked last." : " and show up here once it reconnects."
                   }`
                 : `Could not reach the daemon: ${error}`}
             </Text>
@@ -341,7 +341,7 @@ function HostScope({ theme, label }: { theme: Theme; label: string }) {
         <Text style={text.strong}>Accounts on {label}</Text>
         <Text style={text.small}>
           Only agents on this host use them. Each host keeps its own accounts and settings, so sign in on
-          each host you use. Switch hosts with the host picker at the top; a host shows up there once this plugin
+          each host you use. Switch hosts with the host picker at the top. A host shows up there once this plugin
           is installed on it.
         </Text>
       </View>

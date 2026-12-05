@@ -289,7 +289,7 @@ export async function fetchPiQuota(
   if (credential.expires <= Date.now())
     return {
       usage: usageError(
-        "ChatGPT login expired; sign in again in Pi to refresh quota.",
+        "ChatGPT login expired. Sign in again in Pi to refresh quota.",
       ),
       plan: null,
     };
@@ -307,7 +307,7 @@ export async function fetchPiQuota(
     return {
       usage: usageError(
         error instanceof Error && error.message === "auth-rejected"
-          ? "OpenAI rejected this saved login; sign in again in Pi."
+          ? "OpenAI rejected this saved login. Sign in again in Pi."
           : "OpenAI quota is temporarily unavailable.",
       ),
       plan: null,

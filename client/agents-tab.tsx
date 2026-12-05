@@ -375,7 +375,7 @@ function MoveModal({
 			<Modal.Content>
 				{!bulk && !agent.movable ? (
 					<Text style={text.muted}>
-						This ChatGPT conversation can't change accounts in place; picking
+						This ChatGPT conversation can't change accounts in place. Picking
 						one continues it in a new agent.
 					</Text>
 				) : null}

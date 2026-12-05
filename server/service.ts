@@ -2245,7 +2245,7 @@ export class Service {
 			process.env.ANTHROPIC_API_KEY
 		) {
 			warnings.push(
-				"The daemon's environment sets a Claude API key or token. Agents on your CLI login use it; agents on added accounts use their own sign-in.",
+				"The daemon's environment sets a Claude API key or token. Agents on your CLI login use it. Agents on added accounts use their own sign-in.",
 			);
 		}
 		if (process.env.CODEX_ACCESS_TOKEN) {

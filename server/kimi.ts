@@ -208,7 +208,7 @@ class KimiLogin extends ProgressEmitter implements LoginHandle {
   }
 
   async submitCode(): Promise<void> {
-    throw new Error("Kimi signs in on its own page; there's no code to paste here.");
+    throw new Error("Kimi signs in on its own page. There's no code to paste here.");
   }
 
   cancel(): void {
