@@ -1,73 +1,16 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { findCli, Reopener } from "./reopen";
-
-const executable = process.platform === "win32" ? "paseo.cmd" : "paseo";
-
-describe("finding the paseo CLI", () => {
-  const saved = {
-    PATH: process.env.PATH,
-    HOME: process.env.HOME,
-    USERPROFILE: process.env.USERPROFILE,
-  };
-  let root: string | null = null;
-
-  afterEach(() => {
-    Object.assign(process.env, saved);
-    if (root) rmSync(root, { recursive: true, force: true });
-    root = null;
-  });
-
-  // The Windows desktop app keeps `resources/` beside Paseo.exe, not above it.
-  it("finds the CLI in the resources folder beside the app executable", async () => {
-    root = mkdtempSync(join(tmpdir(), "paseo-accounts-reopen-"));
-    const app = join(root, "Paseo");
-    mkdirSync(join(app, "resources", "bin"), { recursive: true });
-    writeFileSync(join(app, "Paseo.exe"), "");
-    writeFileSync(join(app, "resources", "bin", executable), "", { mode: 0o755 });
-    process.env.PATH = "";
-    process.env.HOME = root;
-    process.env.USERPROFILE = root;
-
-    expect(await findCli(join(app, "Paseo.exe"))).toBe(join(app, "resources", "bin", executable));
-  });
-});
+import { describe, expect, it, vi } from "vitest";
+import { Reopener } from "./reopen";
 
 describe("reopening an agent", () => {
-  const closeTimeout = {
-    ok: false as const,
-    error: "Timed out closing previous session during refresh",
-    timedOut: false,
-  };
+  it("reloads through the attached Paseo plugin connection", async () => {
+    const reload = vi.fn(async () => ({ id: "a1" }));
+    const paseo = { agents: { ref: vi.fn(() => ({ reload })) } };
+    const reopener = new Reopener();
 
-  function reopener(results: Array<Awaited<ReturnType<Reopener["reopen"]>>>) {
-    const calls: string[] = [];
-    const r = new Reopener(
-      async (_cli, id) => (calls.push(id), results.shift()!),
-      async () => {},
-    );
-    r.locate = async () => "/bin/paseo";
-    return { r, calls };
-  }
+    reopener.attach(paseo as never);
 
-  it("retries when Paseo times out closing the old session", async () => {
-    const { r, calls } = reopener([closeTimeout, closeTimeout, { ok: true }]);
-    expect(await r.reopen("a1")).toEqual({ ok: true });
-    expect(calls).toHaveLength(3);
-  });
-
-  it("gives up after the retries run out", async () => {
-    const { r, calls } = reopener([closeTimeout, closeTimeout, closeTimeout]);
-    expect(await r.reopen("a1")).toEqual(closeTimeout);
-    expect(calls).toHaveLength(3);
-  });
-
-  it("does not retry other failures", async () => {
-    const other = { ok: false as const, error: "Reload failed.", timedOut: false };
-    const { r, calls } = reopener([other]);
-    expect(await r.reopen("a1")).toEqual(other);
-    expect(calls).toHaveLength(1);
+    expect(await reopener.reopen("a1")).toEqual({ ok: true });
+    expect(paseo.agents.ref).toHaveBeenCalledWith("a1");
+    expect(reload).toHaveBeenCalledOnce();
   });
 });

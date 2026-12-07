@@ -236,6 +236,7 @@ export class Service {
   /** Remember the plugin's SDK connection for background work (cleanup, failover). */
   attach(paseo: PaseoApi): void {
     this.paseo ??= paseo;
+    this.reopener.attach?.(paseo);
   }
 
   /** The family whose accounts an agent runs on. Pi agents on claude-bridge run on Claude Code's. */
@@ -1930,7 +1931,7 @@ export class Service {
       activity: await this.activity.list(),
       nextUp,
       providers: families,
-      canReopen: (await this.reopener.locate()) !== null,
+      canReopen: true,
       installed: FAMILIES.filter((family) => this.availability.get(family)?.ok),
       fallbacks: (await this.extraProviders(paseo, families)).map(({ provider, label }) => ({
         id: provider,
@@ -1986,11 +1987,6 @@ export class Service {
     if (process.env.CODEX_ACCESS_TOKEN) {
       warnings.push(
         "The daemon's environment sets CODEX_ACCESS_TOKEN. Codex agents on your CLI login use it instead of a ChatGPT sign-in.",
-      );
-    }
-    if ((await this.reopener.locate()) === null) {
-      warnings.push(
-        "Paseo's command-line tool wasn't found, so running agents change accounts the next time their session starts instead of right away.",
       );
     }
     return warnings;
