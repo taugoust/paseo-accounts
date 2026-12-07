@@ -222,6 +222,13 @@ paseo plugin reload paseo-accounts
 paseo plugin logs paseo-accounts
 ```
 
+With Nix, run `nix fmt` to format the repository with treefmt (Prettier, nixfmt and
+ShellCheck). Prettier uses a print width of 100. Run
+`nix build .#checks.x86_64-linux.format .#checks.x86_64-linux.tests` to check formatting
+and run all Vitest, Node and compiled browser suites. The tests use the pinned Paseo
+compiler and Nix browser dependencies without an installed daemon or network access.
+The format check is also available on aarch64 Linux and macOS. Tests run on Linux only.
+
 Code layout:
 
 - `client/`: React Native UI (Accounts surface, sign-in modal, composer pill, commands, timeline note).

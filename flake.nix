@@ -30,13 +30,18 @@
     in
     {
       formatter = forAllSystems (system: (treefmtFor system).config.build.wrapper);
-      checks = forAllSystems (system: {
-        format = (treefmtFor system).config.build.check self;
-        tests = import ./nix/tests.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          src = self;
-          paseo = paseo.packages.${system}.default;
-        };
-      });
+      checks = forAllSystems (
+        system:
+        {
+          format = (treefmtFor system).config.build.check self;
+        }
+        // nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-linux" system) {
+          tests = import ./nix/tests.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            src = self;
+            paseo = paseo.packages.${system}.default;
+          };
+        }
+      );
     };
 }
