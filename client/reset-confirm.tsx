@@ -12,7 +12,9 @@ type Theme = PluginHostProps["theme"];
 function formatDay(iso: string | null): string | null {
   if (!iso) return null;
   const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? null : at.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return Number.isNaN(at.getTime())
+    ? null
+    : at.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 function list(items: readonly string[]): string {
@@ -73,21 +75,36 @@ export function ResetConfirm({
     return (
       <View style={{ gap: 12 }}>
         <Text style={text.body}>{account.label} has no banked resets right now.</Text>
-        <Button theme={theme} label="Close" tooltip="Close this window" tooltipAlign="end" onPress={onCancel} />
+        <Button
+          theme={theme}
+          label="Close"
+          tooltip="Close this window"
+          tooltipAlign="end"
+          onPress={onCancel}
+        />
       </View>
     );
   }
-  const refills = resets.refills.length > 0 ? `your ${list(resets.refills)} limits` : "your usage limits";
+  const refills =
+    resets.refills.length > 0 ? `your ${list(resets.refills)} limits` : "your usage limits";
   return (
     <View style={{ gap: 12 }}>
       <Text style={text.body}>
-        Refills {refills} on {account.label} now{agentId ? ", then this agent carries on" : ""}. A reset can't be undone.
+        Refills {refills} on {account.label} now{agentId ? ", then this agent carries on" : ""}. A
+        reset can't be undone.
       </Text>
       <Text style={text.muted}>{resetDetail(resets)}</Text>
       {resets.blockedReason ? <Text style={text.warning}>{resets.blockedReason}</Text> : null}
       {error ? <Text style={text.danger}>{error}</Text> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" }}>
-        <Button theme={theme} label="No, keep it" tooltip="Keep the reset for later" tooltipAlign="end" onPress={onCancel} disabled={busy} />
+        <Button
+          theme={theme}
+          label="No, keep it"
+          tooltip="Keep the reset for later"
+          tooltipAlign="end"
+          onPress={onCancel}
+          disabled={busy}
+        />
         <Button
           theme={theme}
           tone="primary"
@@ -105,7 +122,11 @@ export function ResetConfirm({
 }
 
 /** The confirmation as popover content for an agent's account button. */
-export function resetPopover(store: AccountsStore, account: AccountView, agentId: string): ComponentType<PluginButtonContentProps> {
+export function resetPopover(
+  store: AccountsStore,
+  account: AccountView,
+  agentId: string,
+): ComponentType<PluginButtonContentProps> {
   return function ResetPopover({ theme, close }: PluginButtonContentProps) {
     const toast = useToast();
     const text = useText(theme);
@@ -131,9 +152,15 @@ export function resetPopover(store: AccountsStore, account: AccountView, agentId
 }
 
 /** Toast wording and tone for a redeem result. */
-export function redeemToast(label: string, result: RedeemResult): { message: string; variant: "success" | "warning" | "error" } {
+export function redeemToast(
+  label: string,
+  result: RedeemResult,
+): { message: string; variant: "success" | "warning" | "error" } {
   if (result.outcome === "reset") {
-    return { message: `${label}: ${result.message}${result.continued ? " The agent is carrying on." : ""}`, variant: "success" };
+    return {
+      message: `${label}: ${result.message}${result.continued ? " The agent is carrying on." : ""}`,
+      variant: "success",
+    };
   }
   if (result.outcome === "error") return { message: result.message, variant: "error" };
   return { message: result.message, variant: "warning" };

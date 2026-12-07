@@ -27,9 +27,17 @@ export function PreferencesScreen({
     return (
       <SettingsSection title="Preferences">
         <Text style={{ color: theme.colors.statusDanger }}>{settings.error}</Text>
-        <SettingsAction label="Try again" actionLabel="Reload" onPress={() => void settings.reload()} />
+        <SettingsAction
+          label="Try again"
+          actionLabel="Reload"
+          onPress={() => void settings.reload()}
+        />
         {settings.status === "invalid" ? (
-          <SettingsAction label="Restore defaults" actionLabel="Reset" onPress={() => void settings.reset()} />
+          <SettingsAction
+            label="Restore defaults"
+            actionLabel="Reset"
+            onPress={() => void settings.reset()}
+          />
         ) : null}
       </SettingsSection>
     );
@@ -37,7 +45,9 @@ export function PreferencesScreen({
   return (
     <>
       {multiHost ? (
-        <Text style={muted}>These apply to agents on {host.label}. Each host keeps its own accounts and preferences.</Text>
+        <Text style={muted}>
+          These apply to agents on {host.label}. Each host keeps its own accounts and preferences.
+        </Text>
       ) : null}
       <SettingsSection title="Accounts">
         <SettingsCard>
@@ -56,15 +66,27 @@ export function PreferencesScreen({
 /** Every preference, shared by Settings → Plugins and the Accounts screen's Settings tab. */
 // Calls go through the plugin's own store rather than useRpc/useToast, which some app builds lack on
 // the Settings → Plugins page.
-export function PreferenceSections({ theme, store }: { theme: PluginSurfaceProps["theme"]; store: AccountsStore }) {
+export function PreferenceSections({
+  theme,
+  store,
+}: {
+  theme: PluginSurfaceProps["theme"];
+  store: AccountsStore;
+}) {
   const settings = useSettings(preferences);
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [prompt, setPrompt] = useState<string | null>(null);
   const [alertUrl, setAlertUrl] = useState<string | null>(null);
   const [switchAt, setSwitchAt] = useState<string | null>(null);
-  const validSwitchAt = switchAt !== null && /^\d+$/.test(switchAt.trim()) && Number(switchAt) >= 50 && Number(switchAt) <= 100;
+  const validSwitchAt =
+    switchAt !== null &&
+    /^\d+$/.test(switchAt.trim()) &&
+    Number(switchAt) >= 50 &&
+    Number(switchAt) <= 100;
   if (settings.status !== "ready") {
-    return settings.status === "loading" ? null : <Text style={{ color: theme.colors.statusDanger }}>{settings.error}</Text>;
+    return settings.status === "loading" ? null : (
+      <Text style={{ color: theme.colors.statusDanger }}>{settings.error}</Text>
+    );
   }
   const save = (patch: Partial<Preferences>) =>
     void settings.save({ ...settings.values, ...patch }, settings.revision);
@@ -119,12 +141,18 @@ export function PreferenceSections({ theme, store }: { theme: PluginSurfaceProps
             placeholder="92"
             onChangeText={setSwitchAt}
             disabled={settings.saving || !settings.values.autoSwitch}
-            error={switchAt !== null && !validSwitchAt ? "Enter a whole number from 50 to 100." : undefined}
+            error={
+              switchAt !== null && !validSwitchAt
+                ? "Enter a whole number from 50 to 100."
+                : undefined
+            }
           />
           <SettingsAction
             label="Save the early-switch level"
             actionLabel="Save"
-            disabled={settings.saving || !validSwitchAt || Number(switchAt) === settings.values.switchAt}
+            disabled={
+              settings.saving || !validSwitchAt || Number(switchAt) === settings.values.switchAt
+            }
             onPress={() => save({ switchAt: Number(switchAt) })}
           />
           <SettingsSwitch
@@ -149,7 +177,9 @@ export function PreferenceSections({ theme, store }: { theme: PluginSurfaceProps
           <SettingsAction
             label="Save the alert URL"
             actionLabel="Save"
-            disabled={settings.saving || alertUrl === null || alertUrl.trim() === settings.values.alertUrl}
+            disabled={
+              settings.saving || alertUrl === null || alertUrl.trim() === settings.values.alertUrl
+            }
             onPress={() => save({ alertUrl: url })}
           />
           <SettingsAction
@@ -159,12 +189,22 @@ export function PreferenceSections({ theme, store }: { theme: PluginSurfaceProps
             onPress={() =>
               void store.rpc(testAlert, { url }).then(
                 () => setTestResult({ ok: true, text: "Test alert sent. Check that it arrived." }),
-                (error: unknown) => setTestResult({ ok: false, text: error instanceof Error ? error.message : String(error) }),
+                (error: unknown) =>
+                  setTestResult({
+                    ok: false,
+                    text: error instanceof Error ? error.message : String(error),
+                  }),
               )
             }
           />
           {testResult ? (
-            <Text style={{ color: testResult.ok ? theme.colors.statusSuccess : theme.colors.statusDanger, fontSize: 13, padding: 12 }}>
+            <Text
+              style={{
+                color: testResult.ok ? theme.colors.statusSuccess : theme.colors.statusDanger,
+                fontSize: 13,
+                padding: 12,
+              }}
+            >
               {testResult.text}
             </Text>
           ) : null}

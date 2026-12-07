@@ -1,29 +1,9 @@
-import {
-  openExternalUrl,
-  type PluginSurfaceProps,
-} from "@getpaseo/plugin/client";
-import {
-  copyText,
-  Modal,
-  TextInput,
-  useToast,
-} from "@getpaseo/plugin/client/react-native";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { openExternalUrl, type PluginSurfaceProps } from "@getpaseo/plugin/client";
+import { copyText, Modal, TextInput, useToast } from "@getpaseo/plugin/client/react-native";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { formatPlan } from "../shared/format";
-import {
-  FAMILY_LABEL,
-  type Family,
-  type LoginMethod,
-  type LoginView,
-} from "../shared/model";
+import { FAMILY_LABEL, type Family, type LoginMethod, type LoginView } from "../shared/model";
 import { cancelLogin, startLogin, submitLoginCode } from "../shared/rpc";
 import { piAccountManageRpc } from "../shared/pi-native";
 import { describe, useStore, type AccountsStore } from "./store";
@@ -58,16 +38,12 @@ export function AddAccountModal({
   // Phones start with a code; the browser stays on offer for someone at the host's computer.
   const mobile = layout.platform === "ios" || layout.platform === "android";
   const hostBrowser = state?.browserSignIn !== false;
-  const [method, setMethod] = useState<LoginMethod>(
-    hostBrowser && !mobile ? "browser" : "code",
-  );
+  const [method, setMethod] = useState<LoginMethod>(hostBrowser && !mobile ? "browser" : "code");
   const [loginId, setLoginId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [piName, setPiName] = useState(() => {
     const prefix = "pi-native:codex:profile:";
-    return accountId?.startsWith(prefix)
-      ? decodeURIComponent(accountId.slice(prefix.length))
-      : "";
+    return accountId?.startsWith(prefix) ? decodeURIComponent(accountId.slice(prefix.length)) : "";
   });
   const [piBusy, setPiBusy] = useState(false);
   const [piError, setPiError] = useState<string | null>(null);
@@ -90,15 +66,12 @@ export function AddAccountModal({
         });
         // The modal closed (or a newer start replaced this one) before the daemon answered.
         if (closed.current || mine !== attempt.current) {
-          void store
-            .rpc(cancelLogin, { loginId: login.id })
-            .catch(() => undefined);
+          void store.rpc(cancelLogin, { loginId: login.id }).catch(() => undefined);
           return;
         }
         setLoginId(login.id);
       } catch (error) {
-        if (!closed.current && mine === attempt.current)
-          setStartError(describe(error));
+        if (!closed.current && mine === attempt.current) setStartError(describe(error));
       }
     },
     [store, family, accountId],
@@ -114,10 +87,7 @@ export function AddAccountModal({
     const profileId = `pi-native:codex:profile:${encodeURIComponent(piPendingName)}`;
     const pending =
       state?.logins.some(
-        (item) =>
-          item.family === "pi" &&
-          item.accountId === profileId &&
-          item.step === "waiting",
+        (item) => item.family === "pi" && item.accountId === profileId && item.step === "waiting",
       ) ?? false;
     if (pending) {
       piSawPending.current = true;
@@ -143,15 +113,12 @@ export function AddAccountModal({
     ? state?.accounts.find((entry) => entry.id === login.accountId)
     : undefined;
   const finished = login
-    ? login.step === "done" ||
-      login.step === "failed" ||
-      login.step === "canceled"
+    ? login.step === "done" || login.step === "failed" || login.step === "canceled"
     : false;
 
   const close = useCallback(() => {
     closed.current = true;
-    if (loginId && !finished)
-      void store.rpc(cancelLogin, { loginId }).catch(() => undefined);
+    if (loginId && !finished) void store.rpc(cancelLogin, { loginId }).catch(() => undefined);
     onClose();
   }, [loginId, finished, store, onClose]);
 
@@ -164,9 +131,7 @@ export function AddAccountModal({
     [family, begin],
   );
 
-  const title = accountId
-    ? "Sign in again"
-    : `Add ${FAMILY_LABEL[family]} account`;
+  const title = accountId ? "Sign in again" : `Add ${FAMILY_LABEL[family]} account`;
   const closePi = () => {
     if (piPendingName)
       void store
@@ -207,8 +172,8 @@ export function AddAccountModal({
       >
         <Modal.Content>
           <Text style={text.body}>
-            Adds a Codex profile to the existing pi-accounts store. Pi must be
-            idle. Credentials stay in Pi’s protected account file.
+            Adds a Codex profile to the existing pi-accounts store. Pi must be idle. Credentials
+            stay in Pi’s protected account file.
           </Text>
           <TextInput
             accessibilityLabel="Pi account name"
@@ -318,8 +283,8 @@ export function AddAccountModal({
         <Text style={text.heading}>You're signed in</Text>
         <Text style={text.body}>
           {who} is ready. New {FAMILY_LABEL[family]} agents
-          {multiHost ? ` on ${host.label}` : ""} can use it, and you can move an
-          agent to it from the account button in the message box.
+          {multiHost ? ` on ${host.label}` : ""} can use it, and you can move an agent to it from
+          the account button in the message box.
         </Text>
         <Row>
           <Button
@@ -338,9 +303,7 @@ export function AddAccountModal({
       <>
         <Text style={login.step === "failed" ? text.danger : text.muted}>
           {login.message ??
-            (login.step === "canceled"
-              ? "Sign-in was canceled."
-              : "Sign-in failed.")}
+            (login.step === "canceled" ? "Sign-in was canceled." : "Sign-in failed.")}
         </Text>
         <Row>
           <Button
@@ -365,16 +328,11 @@ export function AddAccountModal({
   }
 
   return (
-    <Modal
-      title={title}
-      open
-      onOpenChange={(open) => (open ? undefined : close())}
-    >
+    <Modal title={title} open onOpenChange={(open) => (open ? undefined : close())}>
       <Modal.Content>
         {multiHost && !accountId && login?.step !== "done" ? (
           <Text style={text.small}>
-            Adds the account on {host.label} only. Other hosts sign in
-            separately.
+            Adds the account on {host.label} only. Other hosts sign in separately.
           </Text>
         ) : null}
         {body}
@@ -413,10 +371,7 @@ function SignInSteps({
   const link = pasteFlow ? login.codeUrl : (login.url ?? login.codeUrl);
 
   const open = useCallback(() => {
-    if (link)
-      void openExternalUrl(link).catch((error: unknown) =>
-        toast.error(describe(error)),
-      );
+    if (link) void openExternalUrl(link).catch((error: unknown) => toast.error(describe(error)));
   }, [link, toast]);
   const copy = useCallback(
     async (value: string, what: string) => {
@@ -459,8 +414,7 @@ function SignInSteps({
 
   const service = FAMILY_LABEL[family];
   const canSwitch =
-    browserUsable &&
-    (family === "codex" || (Boolean(login.url) && Boolean(login.codeUrl)));
+    browserUsable && (family === "codex" || (Boolean(login.url) && Boolean(login.codeUrl)));
   return (
     <View style={{ gap: 16 }}>
       <Step theme={theme} number={1} title={`Open the ${service} sign-in page`}>
@@ -510,9 +464,8 @@ function SignInSteps({
           </Row>
           {family === "codex" ? (
             <Text style={text.small}>
-              If the page says code sign-in is off, turn on device code sign-in
-              in ChatGPT → Settings → Security (or ask your workspace admin),
-              then try again.
+              If the page says code sign-in is off, turn on device code sign-in in ChatGPT →
+              Settings → Security (or ask your workspace admin), then try again.
             </Text>
           ) : null}
         </Step>

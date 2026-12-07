@@ -1,11 +1,6 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
-import {
-  FamilySchema,
-  LoginMethodSchema,
-  LoginViewSchema,
-  StateViewSchema,
-} from "./model";
+import { FamilySchema, LoginMethodSchema, LoginViewSchema, StateViewSchema } from "./model";
 
 export const getState = defineRpc({
   name: "paseo-accounts.state",
@@ -64,10 +59,7 @@ export const ReopenSummarySchema = z.object({
   deferred: z.array(z.string()),
   failed: z.array(z.object({ agentId: z.string(), error: z.string() })),
   /** A conversation that could not move in place and continues in this new agent instead. */
-  continuedIn: z
-    .object({ agentId: z.string(), title: z.string() })
-    .nullable()
-    .default(null),
+  continuedIn: z.object({ agentId: z.string(), title: z.string() }).nullable().default(null),
 });
 export type ReopenSummary = z.infer<typeof ReopenSummarySchema>;
 

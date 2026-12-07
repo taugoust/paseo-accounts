@@ -26,7 +26,8 @@ const OWN_AUTH_KEYS: Record<Family, readonly string[]> = {
   pi: ["PI_CODING_AGENT_DIR", "ANTHROPIC_OAUTH_TOKEN", "ANTHROPIC_API_KEY"],
 };
 
-const isFamily = (id: unknown): id is Family => typeof id === "string" && (FAMILIES as readonly string[]).includes(id);
+const isFamily = (id: unknown): id is Family =>
+  typeof id === "string" && (FAMILIES as readonly string[]).includes(id);
 
 export function bringsOwnAuth(family: Family, env: Record<string, unknown> | undefined): boolean {
   if (!env) return false;
@@ -34,14 +35,18 @@ export function bringsOwnAuth(family: Family, env: Record<string, unknown> | und
 }
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
 }
 
 /**
  * Maps Paseo provider IDs to the subscription family they run on: the built-in `claude` and `codex`
  * providers, plus custom profiles that extend them without their own credentials.
  */
-export function familiesFromConfig(providers: Record<string, unknown> | undefined): Record<string, Family> {
+export function familiesFromConfig(
+  providers: Record<string, unknown> | undefined,
+): Record<string, Family> {
   const result: Record<string, Family> = {};
   const entries = providers ?? {};
   // Kimi Code runs through Paseo's ACP provider under the id `kimi`, so an entry named after a
@@ -74,7 +79,10 @@ export class FamilyResolver {
       const { config } = await paseo.config.get();
       value = familiesFromConfig(asRecord(config.providers));
     } catch (error) {
-      console.warn("[paseo-accounts] could not read provider config; using built-in providers only", describe(error));
+      console.warn(
+        "[paseo-accounts] could not read provider config; using built-in providers only",
+        describe(error),
+      );
       value = Object.fromEntries(FAMILIES.map((family) => [family, family]));
     }
     this.cache = { at: Date.now(), value };

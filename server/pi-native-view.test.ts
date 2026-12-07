@@ -15,8 +15,7 @@ function token(accountId: string, email?: string) {
 const roots: string[] = [];
 afterEach(async () => {
   vi.unstubAllGlobals();
-  for (const r of roots.splice(0))
-    await rm(r, { recursive: true, force: true });
+  for (const r of roots.splice(0)) await rm(r, { recursive: true, force: true });
   delete process.env.PI_CODING_AGENT_DIR;
 });
 async function fixture() {
@@ -148,16 +147,13 @@ describe("Codex-only native Pi accounts", () => {
       },
     });
     const seen: string[] = [];
-    vi.stubGlobal(
-      "fetch",
-      async (_url: string, init: { headers: Record<string, string> }) => {
-        seen.push(init.headers["ChatGPT-Account-Id"] ?? "");
-        return Response.json({
-          plan_type: "plus",
-          rate_limit: { primary_window: { used_percent: 10, limit_window_seconds: 3600 } },
-        });
-      },
-    );
+    vi.stubGlobal("fetch", async (_url: string, init: { headers: Record<string, string> }) => {
+      seen.push(init.headers["ChatGPT-Account-Id"] ?? "");
+      return Response.json({
+        plan_type: "plus",
+        rate_limit: { primary_window: { used_percent: 10, limit_window_seconds: 3600 } },
+      });
+    });
     const out = await new NativePiAccounts().view(state(), context(), true);
     const rows = out.accounts.filter((a) => a.family === "pi");
     expect(rows.map((a) => a.id)).toEqual([
@@ -194,8 +190,10 @@ describe("Codex-only native Pi accounts", () => {
       "openai-codex": { type: "oauth", access: "malformed", expires: Date.now() + 600000 },
     });
     const withoutEmail = await new NativePiAccounts().view(state(), context(), true);
-    expect(withoutEmail.accounts.find((a) => a.id === "pi-native:codex:default"))
-      .toMatchObject({ label: "Codex", email: null });
+    expect(withoutEmail.accounts.find((a) => a.id === "pi-native:codex:default")).toMatchObject({
+      label: "Codex",
+      email: null,
+    });
   });
   it("needs an idle Pi session to manage accounts", async () => {
     await expect(

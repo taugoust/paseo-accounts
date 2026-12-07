@@ -16,7 +16,12 @@ const RESET_DROP = 15;
 const TREND_MS = 24 * 60 * 60_000;
 
 /** Adds a reading: at most one point per window every few minutes, unless usage moved. */
-export function record(history: History, accountId: string, usage: Usage, now: number = Date.now()): boolean {
+export function record(
+  history: History,
+  accountId: string,
+  usage: Usage,
+  now: number = Date.now(),
+): boolean {
   let changed = false;
   const windows = (history[accountId] ??= {});
   for (const window of usage.windows) {
@@ -61,10 +66,15 @@ export function windowLength(window: UsageWindow): number | null {
  * or, before there's an hour of history, at its average pace since the window started (known from
  * its length and reset time). `null` when usage isn't climbing or nothing can be told.
  */
-export function forecastWindow(window: UsageWindow, samples: readonly Sample[], now: number = Date.now()): Forecast | null {
+export function forecastWindow(
+  window: UsageWindow,
+  samples: readonly Sample[],
+  now: number = Date.now(),
+): Forecast | null {
   if (window.usedPercent >= 100) return null; // Already out: the limit itself says when it's back.
   const recent = currentCycle(samples).filter(([at]) => now - at <= TREND_MS);
-  if (recent.length < 3 || recent.at(-1)![0] - recent[0]![0] < 60 * 60_000) return averagePace(window, now);
+  if (recent.length < 3 || recent.at(-1)![0] - recent[0]![0] < 60 * 60_000)
+    return averagePace(window, now);
   const n = recent.length;
   const meanT = recent.reduce((sum, [t]) => sum + t, 0) / n;
   const meanU = recent.reduce((sum, [, u]) => sum + u, 0) / n;
@@ -95,26 +105,43 @@ function averagePace(window: UsageWindow, now: number): Forecast | null {
   // Too early in the window to tell a pace from a single burst.
   if (elapsed < Math.min(length / 10, 60 * 60_000) || window.usedPercent <= 0) return null;
   const at = now + ((100 - window.usedPercent) * elapsed) / window.usedPercent;
-  return { windowId: window.id, windowLabel: window.label, runsOutAt: at >= resets ? null : new Date(at).toISOString(), resetsAt: window.resetsAt };
+  return {
+    windowId: window.id,
+    windowLabel: window.label,
+    runsOutAt: at >= resets ? null : new Date(at).toISOString(),
+    resetsAt: window.resetsAt,
+  };
 }
 
 /**
  * The forecast worth showing for an account: the window that runs out first, preferring the long
  * (weekly, monthly) ones, since a 5-hour window refills before the forecast matters.
  */
-export function accountForecast(usage: Usage | undefined, windows: Record<string, Sample[]> | undefined, now: number = Date.now()): Forecast | null {
+export function accountForecast(
+  usage: Usage | undefined,
+  windows: Record<string, Sample[]> | undefined,
+  now: number = Date.now(),
+): Forecast | null {
   if (!usage || !windows) return null;
   const forecasts = usage.windows
     .map((window) => forecastWindow(window, windows[window.id] ?? [], now))
     .filter((forecast): forecast is Forecast => forecast !== null);
-  const running = forecasts.filter((forecast) => forecast.runsOutAt).sort((a, b) => Date.parse(a.runsOutAt!) - Date.parse(b.runsOutAt!));
+  const running = forecasts
+    .filter((forecast) => forecast.runsOutAt)
+    .sort((a, b) => Date.parse(a.runsOutAt!) - Date.parse(b.runsOutAt!));
   if (running[0]) return running[0];
-  const long = forecasts.find((forecast) => /week|seven|month/i.test(`${forecast.windowId} ${forecast.windowLabel}`));
+  const long = forecasts.find((forecast) =>
+    /week|seven|month/i.test(`${forecast.windowId} ${forecast.windowLabel}`),
+  );
   return long ?? forecasts[0] ?? null;
 }
 
 /** Up to `points` evenly spaced readings of one window over the last week, for a small trend chart. */
-export function trend(samples: readonly Sample[] | undefined, points = 42, now: number = Date.now()): Array<number | null> {
+export function trend(
+  samples: readonly Sample[] | undefined,
+  points = 42,
+  now: number = Date.now(),
+): Array<number | null> {
   const span = 7 * 24 * 60 * 60_000;
   const bucket = span / points;
   const out: Array<number | null> = new Array(points).fill(null);
@@ -129,7 +156,11 @@ export function trend(samples: readonly Sample[] | undefined, points = 42, now: 
  * "Thu 14:00" within the coming week, else "Oct 23", in the host's own time zone (daylight saving
  * included). Formatted here because the daemon has full time-zone data; some app runtimes don't.
  */
-export function hostWhen(at: string | null, now: number = Date.now(), timeZone?: string): string | null {
+export function hostWhen(
+  at: string | null,
+  now: number = Date.now(),
+  timeZone?: string,
+): string | null {
   const time = at ? Date.parse(at) : Number.NaN;
   if (!Number.isFinite(time)) return null;
   const options: Intl.DateTimeFormatOptions =
@@ -142,7 +173,10 @@ export function hostWhen(at: string | null, now: number = Date.now(), timeZone?:
 /** The host's time zone, and its current offset from UTC in minutes (east positive). */
 export function hostTimeZone(now: number = Date.now()): { name: string; offsetMinutes: number } {
   const id = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
-  return { name: id.split("/").pop()?.replace(/_/g, " ") ?? id, offsetMinutes: -new Date(now).getTimezoneOffset() };
+  return {
+    name: id.split("/").pop()?.replace(/_/g, " ") ?? id,
+    offsetMinutes: -new Date(now).getTimezoneOffset(),
+  };
 }
 
 const historyPath = () => join(dataDir(), "usage-history.json");

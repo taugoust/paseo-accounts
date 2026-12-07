@@ -19,8 +19,7 @@ type Tab = "accounts" | "agents" | "projects" | "activity" | "settings";
 
 export function AccountsSurface(props: PluginSurfaceProps & { store: AccountsStore }) {
   const { theme, layout, host, store, navigation } = props;
-  const isFocused =
-    (props as PluginSurfaceProps & { isFocused?: boolean }).isFocused ?? true;
+  const isFocused = (props as PluginSurfaceProps & { isFocused?: boolean }).isFocused ?? true;
   const { state, error } = useStore(store);
   const text = useText(theme);
   const colors = theme.colors;
@@ -53,9 +52,12 @@ export function AccountsSurface(props: PluginSurfaceProps & { store: AccountsSto
   const families = shownFamilies(state);
   // Keep the standalone Codex provider available elsewhere, but omit its separate row here.
   const accountFamilies = families.filter((family) => family !== "codex");
-  const openAgent = navigation ? (agentId: string) => navigation.openAgent({ agentId, serverId: host.id }) : undefined;
+  const openAgent = navigation
+    ? (agentId: string) => navigation.openAgent({ agentId, serverId: host.id })
+    : undefined;
   const liveAgents = state?.agents.filter((agent) => agent.status !== "closed") ?? [];
-  const folderCount = state?.accounts.reduce((sum, account) => sum + account.folders.length, 0) ?? 0;
+  const folderCount =
+    state?.accounts.reduce((sum, account) => sum + account.folders.length, 0) ?? 0;
   const select = (accountId: string) => {
     setTab("accounts");
     setOpenId(accountId);
@@ -72,7 +74,14 @@ export function AccountsSurface(props: PluginSurfaceProps & { store: AccountsSto
           alignSelf: "center",
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+          }}
+        >
           <View style={{ flexShrink: 1, gap: 2 }}>
             <Text style={text.title} accessibilityRole="header">
               Accounts
@@ -95,7 +104,14 @@ export function AccountsSurface(props: PluginSurfaceProps & { store: AccountsSto
                 busy={refreshing}
                 onPress={() => void refreshUsage()}
               />
-              <Button theme={theme} size="small" tone="primary" icon="Plus" label="Add account" onPress={() => setChoosing(true)} />
+              <Button
+                theme={theme}
+                size="small"
+                tone="primary"
+                icon="Plus"
+                label="Add account"
+                onPress={() => setChoosing(true)}
+              />
             </View>
           ) : null}
         </View>
@@ -105,11 +121,18 @@ export function AccountsSurface(props: PluginSurfaceProps & { store: AccountsSto
             <Text style={text.danger}>
               {offline
                 ? `Can't reach ${host.label}. Its accounts are saved on that machine${
-                    state ? ". This is how they looked last." : " and show up here once it reconnects."
+                    state
+                      ? ". This is how they looked last."
+                      : " and show up here once it reconnects."
                   }`
                 : `Could not reach the daemon: ${error}`}
             </Text>
-            <Button theme={theme} label="Try again" icon="RefreshCw" onPress={() => void store.refresh()} />
+            <Button
+              theme={theme}
+              label="Try again"
+              icon="RefreshCw"
+              onPress={() => void store.refresh()}
+            />
           </Card>
         ) : null}
 
@@ -124,7 +147,13 @@ export function AccountsSurface(props: PluginSurfaceProps & { store: AccountsSto
 
         {state ? (
           <>
-            <CapacityStrip theme={theme} state={state} families={accountFamilies} compact={layout.compact} onSelect={select} />
+            <CapacityStrip
+              theme={theme}
+              state={state}
+              families={accountFamilies}
+              compact={layout.compact}
+              onSelect={select}
+            />
             <Tabs
               theme={theme}
               value={tab}
@@ -135,10 +164,23 @@ export function AccountsSurface(props: PluginSurfaceProps & { store: AccountsSto
                 {
                   id: "accounts",
                   label: "Accounts",
-                  count: layout.compact ? undefined : state.accounts.filter((account) => account.family !== "codex" && accountFamilies.includes(account.family)).length,
+                  count: layout.compact
+                    ? undefined
+                    : state.accounts.filter(
+                        (account) =>
+                          account.family !== "codex" && accountFamilies.includes(account.family),
+                      ).length,
                 },
-                { id: "agents", label: "Agents", count: layout.compact ? undefined : liveAgents.length },
-                { id: "projects", label: "Projects", count: layout.compact ? undefined : folderCount },
+                {
+                  id: "agents",
+                  label: "Agents",
+                  count: layout.compact ? undefined : liveAgents.length,
+                },
+                {
+                  id: "projects",
+                  label: "Projects",
+                  count: layout.compact ? undefined : folderCount,
+                },
                 { id: "activity", label: "Activity" },
                 { id: "settings", label: "Settings" },
               ]}
@@ -152,7 +194,9 @@ export function AccountsSurface(props: PluginSurfaceProps & { store: AccountsSto
                     accounts={state.accounts.filter((account) => account.family === family)}
                     agents={liveAgents}
                     nextId={
-                      state.accounts.filter((account) => account.family === family && account.status === "ready").length >= 2
+                      state.accounts.filter(
+                        (account) => account.family === family && account.status === "ready",
+                      ).length >= 2
                         ? (state.nextUp[family] ?? null)
                         : null
                     }
@@ -166,9 +210,21 @@ export function AccountsSurface(props: PluginSurfaceProps & { store: AccountsSto
                   />
                 ))
               : null}
-            {tab === "agents" ? <AgentsTab theme={theme} state={state} families={families} store={store} sourceId={host.id} available={!offline} onOpenAgent={openAgent} /> : null}
+            {tab === "agents" ? (
+              <AgentsTab
+                theme={theme}
+                state={state}
+                families={families}
+                store={store}
+                sourceId={host.id}
+                available={!offline}
+                onOpenAgent={openAgent}
+              />
+            ) : null}
             {tab === "projects" ? <ProjectsTab theme={theme} state={state} store={store} /> : null}
-            {tab === "activity" ? <ActivityTab theme={theme} state={state} onOpenAgent={openAgent} /> : null}
+            {tab === "activity" ? (
+              <ActivityTab theme={theme} state={state} onOpenAgent={openAgent} />
+            ) : null}
             {tab === "settings" ? (
               <View style={{ gap: 16 }}>
                 <PreferenceSections theme={theme} store={store} />
@@ -188,7 +244,10 @@ export function AccountsSurface(props: PluginSurfaceProps & { store: AccountsSto
             setChoosing(false);
             // A provider whose only login is signed out gets that login back rather than a second one.
             const accounts = state.accounts.filter((account) => account.family === family);
-            const lone = accounts.length === 1 && accounts[0]?.status === "signed_out" ? accounts[0] : undefined;
+            const lone =
+              accounts.length === 1 && accounts[0]?.status === "signed_out"
+                ? accounts[0]
+                : undefined;
             setAdding({ family, accountId: lone?.id });
           }}
         />
@@ -244,7 +303,15 @@ function ProviderGroup({
       {accounts.length === 0 ? (
         <Text style={text.muted}>No accounts yet.</Text>
       ) : (
-        <View style={{ borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface1, overflow: "hidden" }}>
+        <View
+          style={{
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surface1,
+            overflow: "hidden",
+          }}
+        >
           {accounts.map((account, index) => (
             <AccountRow
               key={account.id}
@@ -288,7 +355,9 @@ function ProviderPicker({
       <Modal.Content>
         <View style={{ gap: 6 }}>
           {families.map((family) => {
-            const count = state.accounts.filter((account) => account.family === family && account.status !== "signed_out").length;
+            const count = state.accounts.filter(
+              (account) => account.family === family && account.status !== "signed_out",
+            ).length;
             return (
               <Pressable
                 key={family}
@@ -314,7 +383,9 @@ function ProviderPicker({
             );
           })}
         </View>
-        <Text style={text.small}>Other providers show up here once their CLI is installed on this host.</Text>
+        <Text style={text.small}>
+          Other providers show up here once their CLI is installed on this host.
+        </Text>
       </Modal.Content>
     </Modal>
   );
@@ -340,9 +411,9 @@ function HostScope({ theme, label }: { theme: Theme; label: string }) {
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={text.strong}>Accounts on {label}</Text>
         <Text style={text.small}>
-          Only agents on this host use them. Each host keeps its own accounts and settings, so sign in on
-          each host you use. Switch hosts with the host picker at the top. A host shows up there once this plugin
-          is installed on it.
+          Only agents on this host use them. Each host keeps its own accounts and settings, so sign
+          in on each host you use. Switch hosts with the host picker at the top. A host shows up
+          there once this plugin is installed on it.
         </Text>
       </View>
     </View>

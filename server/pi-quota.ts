@@ -1,14 +1,17 @@
 import { constants } from "node:fs";
 import { open, realpath } from "node:fs/promises";
 import type { Usage } from "../shared/model";
-import { extractQuotaWindows, normalizeQuotaWindow, type QuotaWindowSlot } from "@getpaseo/plugin/shared";
+import {
+  extractQuotaWindows,
+  normalizeQuotaWindow,
+  type QuotaWindowSlot,
+} from "@getpaseo/plugin/shared";
 
 const USAGE_URL = "https://chatgpt.com/backend-api/wham/usage";
 const MAX_RESPONSE_BYTES = 256 * 1024;
 
 export type PiQuotaCredential =
-  | { kind: "oauth"; access: string; expires: number; accountId?: string }
-  | { kind: "api-key" };
+  { kind: "oauth"; access: string; expires: number; accountId?: string } | { kind: "api-key" };
 
 export type QuotaAuthData = {
   codexDefaultCredential?: PiQuotaCredential;
@@ -40,8 +43,7 @@ function accountIdClaim(access: string): string | undefined {
       Buffer.from(access.split(".")[1] ?? "", "base64url").toString("utf8"),
     );
     const value =
-      claims?.["https://api.openai.com/auth"]?.chatgpt_account_id ??
-      claims?.chatgpt_account_id;
+      claims?.["https://api.openai.com/auth"]?.chatgpt_account_id ?? claims?.chatgpt_account_id;
     return safeIdentity(value);
   } catch {
     return undefined;
@@ -67,12 +69,7 @@ export function quotaCredential(
     return undefined;
   const storedAccountId = safeIdentity(credential.accountId);
   const claimedAccountId = accountIdClaim(credential.access);
-  if (
-    storedAccountId &&
-    claimedAccountId &&
-    storedAccountId !== claimedAccountId
-  )
-    return undefined;
+  if (storedAccountId && claimedAccountId && storedAccountId !== claimedAccountId) return undefined;
   const accountId = storedAccountId ?? claimedAccountId;
   return {
     kind: "oauth",
@@ -82,24 +79,18 @@ export function quotaCredential(
   };
 }
 
-async function readAuthJson(
-  directory: string,
-): Promise<Record<string, unknown> | undefined> {
+async function readAuthJson(directory: string): Promise<Record<string, unknown> | undefined> {
   try {
     // Home Manager links host-local auth.json through the Nix store to the
     // private shared credential file. Resolve the link, then open the final
     // target without following further links and validate its ownership/mode.
     const path = await realpath(`${directory}/auth.json`);
-    const handle = await open(
-      path,
-      constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0),
-    );
+    const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
     try {
       const stat = await handle.stat();
       if (
         !stat.isFile() ||
-        (typeof process.getuid === "function" &&
-          stat.uid !== process.getuid()) ||
+        (typeof process.getuid === "function" && stat.uid !== process.getuid()) ||
         (stat.mode & 0o077) !== 0 ||
         stat.size > 1024 * 1024
       )
@@ -113,9 +104,7 @@ async function readAuthJson(
   }
 }
 
-export async function readQuotaAuthData(
-  directory: string,
-): Promise<QuotaAuthData> {
+export async function readQuotaAuthData(directory: string): Promise<QuotaAuthData> {
   const auth = await readAuthJson(directory);
   return {
     codexDefaultCredential: quotaCredential(auth?.["openai-codex"], true),
@@ -136,11 +125,7 @@ function quotaText(value: unknown, fallback: string): string {
   return safeIdentity(value)?.trim() || fallback;
 }
 
-function usageWindow(
-  value: unknown,
-  id: string,
-  label: string,
-): Usage["windows"][number] | null {
+function usageWindow(value: unknown, id: string, label: string): Usage["windows"][number] | null {
   const normalized = normalizeQuotaWindow(value, {
     usedPercent: "percentage",
     resetAt: "epoch-seconds",
@@ -173,10 +158,7 @@ function windowLabel(value: unknown, fallback: string): string {
   return fallback;
 }
 
-async function chatgptJson(
-  access: string,
-  accountId: string,
-): Promise<Record<string, unknown>> {
+async function chatgptJson(access: string, accountId: string): Promise<Record<string, unknown>> {
   const response = await fetch(USAGE_URL, {
     headers: {
       Authorization: `Bearer ${access}`,
@@ -190,9 +172,7 @@ async function chatgptJson(
   if (!response.ok) {
     await response.body?.cancel().catch(() => {});
     throw new Error(
-      response.status === 401 || response.status === 403
-        ? "auth-rejected"
-        : "quota-unavailable",
+      response.status === 401 || response.status === 403 ? "auth-rejected" : "quota-unavailable",
     );
   }
   const reader = response.body?.getReader();
@@ -204,8 +184,7 @@ async function chatgptJson(
       const chunk = await reader.read();
       if (chunk.done) break;
       size += chunk.value.length;
-      if (size > MAX_RESPONSE_BYTES)
-        throw new Error("quota-response-too-large");
+      if (size > MAX_RESPONSE_BYTES) throw new Error("quota-response-too-large");
       chunks.push(chunk.value);
     }
   } finally {
@@ -235,10 +214,7 @@ function mapQuota(body: Record<string, unknown>): QuotaResult {
     : [];
   for (const [index, item] of additional.entries()) {
     const row = record(item);
-    const identity = quotaText(
-      row?.limit_name ?? row?.metered_feature,
-      `Additional ${index + 1}`,
-    );
+    const identity = quotaText(row?.limit_name ?? row?.metered_feature, `Additional ${index + 1}`);
     const limits = record(row?.rate_limit);
     windows.push(
       ...extractQuotaWindows(
@@ -254,9 +230,7 @@ function mapQuota(body: Record<string, unknown>): QuotaResult {
   }
   if (!windows.length)
     return {
-      usage: usageError(
-        "The selected ChatGPT profile returned no quota windows.",
-      ),
+      usage: usageError("The selected ChatGPT profile returned no quota windows."),
       plan: null,
     };
   return {
@@ -267,10 +241,7 @@ function mapQuota(body: Record<string, unknown>): QuotaResult {
       cached: false,
       resets: null,
     },
-    plan:
-      typeof body.plan_type === "string"
-        ? quotaText(body.plan_type, "ChatGPT")
-        : null,
+    plan: typeof body.plan_type === "string" ? quotaText(body.plan_type, "ChatGPT") : null,
   };
 }
 
@@ -281,24 +252,18 @@ export async function fetchPiQuota(
   if (!credential) return { usage: null, plan: null };
   if (credential.kind === "api-key")
     return {
-      usage: usageError(
-        "OpenAI does not expose ChatGPT quota windows for API-key profiles.",
-      ),
+      usage: usageError("OpenAI does not expose ChatGPT quota windows for API-key profiles."),
       plan: null,
     };
   if (credential.expires <= Date.now())
     return {
-      usage: usageError(
-        "ChatGPT login expired. Sign in again in Pi to refresh quota.",
-      ),
+      usage: usageError("ChatGPT login expired. Sign in again in Pi to refresh quota."),
       plan: null,
     };
   const accountId = credential.accountId ?? accountIdClaim(credential.access);
   if (!accountId)
     return {
-      usage: usageError(
-        "ChatGPT account identity is unavailable for this profile.",
-      ),
+      usage: usageError("ChatGPT account identity is unavailable for this profile."),
       plan: null,
     };
   try {

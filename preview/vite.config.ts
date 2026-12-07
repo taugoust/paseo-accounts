@@ -11,7 +11,10 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^react-native$/, replacement: "react-native-web" },
-      { find: /^@getpaseo\/plugin\/client\/react-native$/, replacement: here("mocks/plugin-rn.tsx") },
+      {
+        find: /^@getpaseo\/plugin\/client\/react-native$/,
+        replacement: here("mocks/plugin-rn.tsx"),
+      },
       { find: /^@getpaseo\/plugin\/client\/ui$/, replacement: here("mocks/plugin-ui.tsx") },
       { find: /^@getpaseo\/plugin\/client$/, replacement: here("mocks/plugin-client.tsx") },
       { find: /^@getpaseo\/plugin$/, replacement: here("mocks/plugin-root.ts") },

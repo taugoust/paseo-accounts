@@ -68,7 +68,12 @@ export function describeRow(row: SwitchRow): string {
       return `${lead}Moves to ${row.to} when its session next starts.`;
     default: {
       const from =
-        row.from && row.reason !== "limit" && row.reason !== "signed_out" && row.reason !== "disabled" ? `from ${row.from} ` : "";
+        row.from &&
+        row.reason !== "limit" &&
+        row.reason !== "signed_out" &&
+        row.reason !== "disabled"
+          ? `from ${row.from} `
+          : "";
       return `${lead}Switched ${from}to ${row.to}${row.continued ? " and carried on" : ""}.`;
     }
   }
@@ -79,7 +84,11 @@ export function SwitchRowView({ item, theme }: PluginTimelineItemProps<SwitchRow
   const row = item.data;
   const forked = isFork(row);
   const warning =
-    !forked && (row.reason === "limit" || row.reason === "signed_out" || row.reason === "exhausted" || row.outcome === "stayed");
+    !forked &&
+    (row.reason === "limit" ||
+      row.reason === "signed_out" ||
+      row.reason === "exhausted" ||
+      row.outcome === "stayed");
   const icon = forked
     ? "GitFork"
     : row.reason === "exhausted" || row.outcome === "stayed"
@@ -105,8 +114,14 @@ export function SwitchRowView({ item, theme }: PluginTimelineItemProps<SwitchRow
         maxWidth: "100%",
       }}
     >
-      <Icon name={icon} size={14} color={warning ? theme.colors.statusWarning : theme.colors.foregroundMuted} />
-      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 13, flexShrink: 1 }}>{describeRow(row)}</Text>
+      <Icon
+        name={icon}
+        size={14}
+        color={warning ? theme.colors.statusWarning : theme.colors.foregroundMuted}
+      />
+      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 13, flexShrink: 1 }}>
+        {describeRow(row)}
+      </Text>
     </View>
   );
 }

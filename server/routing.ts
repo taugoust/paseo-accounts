@@ -31,7 +31,10 @@ const DAY_MS = 24 * 60 * 60_000;
 /** Weekly, monthly and other long windows: the allowances that go to waste if left unused. */
 function isLongWindow(window: UsageWindow, now: number): boolean {
   const resets = window.resetsAt ? Date.parse(window.resetsAt) : Number.NaN;
-  return /week|seven|month|7d/i.test(`${window.id} ${window.label}`) || (Number.isFinite(resets) && resets - now > DAY_MS);
+  return (
+    /week|seven|month|7d/i.test(`${window.id} ${window.label}`) ||
+    (Number.isFinite(resets) && resets - now > DAY_MS)
+  );
 }
 
 /**
@@ -41,7 +44,9 @@ function isLongWindow(window: UsageWindow, now: number): boolean {
  * unknown usage, fall back to plain headroom (ranked after every paced account).
  */
 export function paceScore(usage: Usage | null | undefined, now: number): number {
-  const long = (usage?.windows ?? []).filter((window) => window.resetsAt && isLongWindow(window, now));
+  const long = (usage?.windows ?? []).filter(
+    (window) => window.resetsAt && isLongWindow(window, now),
+  );
   if (long.length === 0) return 1_000 + headroomScore(usage);
   // The tightest long window is the one that limits how fast this account can be spent.
   const rate = Math.min(
@@ -110,7 +115,11 @@ export function inFolder(cwd: string, folder: string): boolean {
 }
 
 /** The account dedicated to the deepest folder holding `cwd`, if any. */
-export function folderAccount(state: StoredState, family: Family, cwd: string | undefined): StoredAccount | undefined {
+export function folderAccount(
+  state: StoredState,
+  family: Family,
+  cwd: string | undefined,
+): StoredAccount | undefined {
   if (!cwd) return undefined;
   let best: { length: number; account: StoredAccount } | undefined;
   for (const rule of state.folders) {
@@ -123,7 +132,9 @@ export function folderAccount(state: StoredState, family: Family, cwd: string | 
 
 /** Accounts dedicated to folders `cwd` is not in: balancing and failover never pick them. */
 export function dedicatedElsewhere(state: StoredState, cwd: string | undefined): Set<string> {
-  const here = new Set(state.folders.filter((rule) => cwd && inFolder(cwd, rule.path)).map((rule) => rule.accountId));
+  const here = new Set(
+    state.folders.filter((rule) => cwd && inFolder(cwd, rule.path)).map((rule) => rule.accountId),
+  );
   return new Set(state.folders.map((rule) => rule.accountId).filter((id) => !here.has(id)));
 }
 
@@ -178,10 +189,13 @@ export function chooseAccount(state: StoredState, input: RouteInput): RouteDecis
   // moved the agent off it, the agent stays put until the folder's account is usable again.
   const dedicated = folderAccount(state, input.family, cwd);
   const automatic =
-    dedicated !== undefined && (binding?.source === "balance" || (binding?.source === "auto" && isUsable(dedicated, input.now)));
+    dedicated !== undefined &&
+    (binding?.source === "balance" ||
+      (binding?.source === "auto" && isUsable(dedicated, input.now)));
   if (dedicated && (!account || automatic)) {
     account = dedicated;
-    if (!input.portable && bound?.id !== dedicated.id) bind = { accountId: dedicated.id, source: "thread", at };
+    if (!input.portable && bound?.id !== dedicated.id)
+      bind = { accountId: dedicated.id, source: "thread", at };
   }
 
   if (!account && fresh && input.balanceNewAgents && accounts.length > 1) {
@@ -190,7 +204,8 @@ export function chooseAccount(state: StoredState, input: RouteInput): RouteDecis
   }
   if (!account) {
     // An imported Codex thread most likely came from the user's own CLI, so it belongs to that login.
-    const imported = !input.portable && input.reason === "import" ? mainAccount(state, input.family) : undefined;
+    const imported =
+      !input.portable && input.reason === "import" ? mainAccount(state, input.family) : undefined;
     account = imported ?? defaultAccount(state, input.family);
     // A thread that can't move is pinned to the account it first opened on.
     if (account && !input.portable) bind = { accountId: account.id, source: "thread", at };
@@ -198,28 +213,44 @@ export function chooseAccount(state: StoredState, input: RouteInput): RouteDecis
   if (!account) return null;
 
   let skipped: RouteDecision["skipped"] = null;
-  const why = !account.signedIn ? "signed_out" : account.disabled ? "disabled" : isLimited(account, input.now) ? "limited" : null;
+  const why = !account.signedIn
+    ? "signed_out"
+    : account.disabled
+      ? "disabled"
+      : isLimited(account, input.now)
+        ? "limited"
+        : null;
   const mayMove = fresh || input.portable;
   if (why && mayMove && (input.autoSwitch || why !== "limited")) {
-    const alternative = mostAvailable(state, input.family, input.usageOf, input.now, new Set([...reserved, account.id]), input.pick);
+    const alternative = mostAvailable(
+      state,
+      input.family,
+      input.usageOf,
+      input.now,
+      new Set([...reserved, account.id]),
+      input.pick,
+    );
     if (alternative) {
       skipped = { account, why };
       account = alternative;
       // A thread that can't move lives where it starts. Otherwise a disabled account keeps its
       // agents' bindings, so they return when it's enabled again; a limit re-pins them.
-      bind =
-        !input.portable
-          ? { accountId: alternative.id, source: "thread", at }
-          : why === "disabled"
-            ? null
-            : { accountId: alternative.id, source: "auto", at };
+      bind = !input.portable
+        ? { accountId: alternative.id, source: "thread", at }
+        : why === "disabled"
+          ? null
+          : { accountId: alternative.id, source: "auto", at };
     }
   }
   return { account, bind, skipped };
 }
 
 /** The account an agent is routed to right now, without side effects (for display). */
-export function effectiveAccountId(state: StoredState, agentId: string, family: Family): string | undefined {
+export function effectiveAccountId(
+  state: StoredState,
+  agentId: string,
+  family: Family,
+): string | undefined {
   const bound = findAccount(state, state.bindings[agentId]?.accountId);
   if (bound && bound.family === family) return bound.id;
   return defaultAccount(state, family)?.id;

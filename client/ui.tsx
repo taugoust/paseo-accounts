@@ -62,7 +62,10 @@ function TooltipBubble({
   placement: "top" | "bottom";
   align: TooltipAlign;
 }) {
-  const vertical = placement === "top" ? { bottom: "100%" as const, marginBottom: 6 } : { top: "100%" as const, marginTop: 6 };
+  const vertical =
+    placement === "top"
+      ? { bottom: "100%" as const, marginBottom: 6 }
+      : { top: "100%" as const, marginTop: 6 };
   const horizontal =
     align === "end"
       ? { right: 0, alignItems: "flex-end" as const }
@@ -70,8 +73,24 @@ function TooltipBubble({
         ? { left: 0, alignItems: "flex-start" as const }
         : { left: "50%" as const, marginLeft: -TOOLTIP_WIDTH / 2, alignItems: "center" as const };
   return (
-    <View pointerEvents="none" style={{ position: "absolute", width: TOOLTIP_WIDTH, zIndex: 1000, ...vertical, ...horizontal }}>
-      <View style={{ paddingHorizontal: 8, paddingVertical: 5, borderRadius: 6, backgroundColor: theme.colors.foreground }}>
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        width: TOOLTIP_WIDTH,
+        zIndex: 1000,
+        ...vertical,
+        ...horizontal,
+      }}
+    >
+      <View
+        style={{
+          paddingHorizontal: 8,
+          paddingVertical: 5,
+          borderRadius: 6,
+          backgroundColor: theme.colors.foreground,
+        }}
+      >
         <Text style={{ color: theme.colors.surface0, fontSize: 12, lineHeight: 16 }}>{text}</Text>
       </View>
     </View>
@@ -112,8 +131,16 @@ export function Button({
   const tip = useTooltip(tooltip);
   const colors = theme.colors;
   const palette = {
-    primary: { background: colors.accent, foreground: colors.accentForeground, border: colors.accent },
-    secondary: { background: colors.surface2, foreground: colors.foreground, border: colors.border },
+    primary: {
+      background: colors.accent,
+      foreground: colors.accentForeground,
+      border: colors.accent,
+    },
+    secondary: {
+      background: colors.surface2,
+      foreground: colors.foreground,
+      border: colors.border,
+    },
     danger: { background: colors.surface2, foreground: colors.statusDanger, border: colors.border },
     ghost: { background: "transparent", foreground: colors.foregroundMuted, border: "transparent" },
   }[tone];
@@ -128,8 +155,14 @@ export function Button({
         disabled={inactive}
         onPress={onPress}
         {...tip.handlers}
-        onHoverIn={() => { setHovered(true); tip.handlers.onHoverIn?.(); }}
-        onHoverOut={() => { setHovered(false); tip.handlers.onHoverOut?.(); }}
+        onHoverIn={() => {
+          setHovered(true);
+          tip.handlers.onHoverIn?.();
+        }}
+        onHoverOut={() => {
+          setHovered(false);
+          tip.handlers.onHoverOut?.();
+        }}
         style={({ pressed }) => ({
           flexDirection: "row",
           alignItems: "center",
@@ -140,7 +173,8 @@ export function Button({
           borderRadius: 8,
           borderWidth: 1,
           borderColor: palette.border,
-          backgroundColor: !inactive && hovered && tone !== "primary" ? colors.surface2 : palette.background,
+          backgroundColor:
+            !inactive && hovered && tone !== "primary" ? colors.surface2 : palette.background,
           opacity: inactive ? 0.5 : pressed ? 0.85 : 1,
         })}
       >
@@ -149,9 +183,25 @@ export function Button({
         ) : icon ? (
           <Icon name={icon} size={small ? 13 : 15} color={palette.foreground} />
         ) : null}
-        <Text style={{ color: palette.foreground, fontSize: small ? 12 : 14, lineHeight: small ? 18 : 20, fontWeight: "500" }}>{label}</Text>
+        <Text
+          style={{
+            color: palette.foreground,
+            fontSize: small ? 12 : 14,
+            lineHeight: small ? 18 : 20,
+            fontWeight: "500",
+          }}
+        >
+          {label}
+        </Text>
       </Pressable>
-      {tip.visible && tooltip ? <TooltipBubble theme={theme} text={tooltip} placement={tooltipPlacement} align={tooltipAlign} /> : null}
+      {tip.visible && tooltip ? (
+        <TooltipBubble
+          theme={theme}
+          text={tooltip}
+          placement={tooltipPlacement}
+          align={tooltipAlign}
+        />
+      ) : null}
     </View>
   );
 }
@@ -216,13 +266,22 @@ export function IconButton({
               name={icon}
               size={15}
               color={
-                tone === "danger" && (pressed || hovered) ? colors.statusDanger : colors.foregroundMuted
+                tone === "danger" && (pressed || hovered)
+                  ? colors.statusDanger
+                  : colors.foregroundMuted
               }
             />
           )
         }
       </Pressable>
-      {tip.visible ? <TooltipBubble theme={theme} text={hint} placement={tooltipPlacement} align={tooltipAlign} /> : null}
+      {tip.visible ? (
+        <TooltipBubble
+          theme={theme}
+          text={hint}
+          placement={tooltipPlacement}
+          align={tooltipAlign}
+        />
+      ) : null}
     </View>
   );
 }
@@ -267,10 +326,20 @@ export function UsageBar({ theme, limit }: { theme: Theme; limit: UsageWindow })
   const reset = formatResetIn(limit.resetsAt);
   return (
     <View style={{ gap: 5 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 8 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          columnGap: 8,
+        }}
+      >
         <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>{limit.label}</Text>
-        <Text style={{ color: colors.foregroundMuted, fontSize: 12, fontVariant: ["tabular-nums"] }}>
-          <Text style={{ color: colors.foreground, fontWeight: "600" }}>{formatPercent(used)}</Text> used
+        <Text
+          style={{ color: colors.foregroundMuted, fontSize: 12, fontVariant: ["tabular-nums"] }}
+        >
+          <Text style={{ color: colors.foreground, fontWeight: "600" }}>{formatPercent(used)}</Text>{" "}
+          used
           {reset ? ` · refills ${reset}` : ""}
         </Text>
       </View>
@@ -308,15 +377,35 @@ export function Card({
 export function useText(theme: Theme) {
   return useMemo(
     () => ({
-      title: { color: theme.colors.foreground, fontSize: 18, lineHeight: 24, fontWeight: "600" as const },
-      heading: { color: theme.colors.foreground, fontSize: 14, lineHeight: 20, fontWeight: "500" as const },
+      title: {
+        color: theme.colors.foreground,
+        fontSize: 18,
+        lineHeight: 24,
+        fontWeight: "600" as const,
+      },
+      heading: {
+        color: theme.colors.foreground,
+        fontSize: 14,
+        lineHeight: 20,
+        fontWeight: "500" as const,
+      },
       body: { color: theme.colors.foreground, fontSize: 14, lineHeight: 20 },
-      strong: { color: theme.colors.foreground, fontSize: 14, lineHeight: 20, fontWeight: "500" as const },
+      strong: {
+        color: theme.colors.foreground,
+        fontSize: 14,
+        lineHeight: 20,
+        fontWeight: "500" as const,
+      },
       muted: { color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 18 },
       small: { color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 18 },
       danger: { color: theme.colors.statusDanger, fontSize: 12, lineHeight: 18 },
       warning: { color: theme.colors.statusWarning, fontSize: 12, lineHeight: 18 },
-      mono: { color: theme.colors.foreground, fontSize: 20, fontWeight: "700" as const, letterSpacing: 2 },
+      mono: {
+        color: theme.colors.foreground,
+        fontSize: 20,
+        fontWeight: "700" as const,
+        letterSpacing: 2,
+      },
     }),
     [theme],
   );
@@ -325,25 +414,57 @@ export function useText(theme: Theme) {
 /** Status colour for how full an account is. Only status gets colour; everything else stays gray. */
 export function toneColor(theme: Theme, tone: RoomTone): string {
   const colors = theme.colors;
-  return { room: colors.statusSuccess, low: colors.statusWarning, out: colors.statusDanger, off: colors.border, unknown: colors.foregroundMuted }[tone];
+  return {
+    room: colors.statusSuccess,
+    low: colors.statusWarning,
+    out: colors.statusDanger,
+    off: colors.border,
+    unknown: colors.foregroundMuted,
+  }[tone];
 }
 
 /** A thin usage gauge: the filled part is what's used. */
-export function Meter({ theme, used, tone, height = 4 }: { theme: Theme; used: number | null; tone: RoomTone; height?: number }) {
+export function Meter({
+  theme,
+  used,
+  tone,
+  height = 4,
+}: {
+  theme: Theme;
+  used: number | null;
+  tone: RoomTone;
+  height?: number;
+}) {
   const value = used === null ? 0 : Math.min(100, Math.max(0, used));
   return (
     <View
       accessibilityRole="progressbar"
       accessibilityValue={used === null ? undefined : { min: 0, max: 100, now: Math.round(value) }}
-      style={{ height, borderRadius: height / 2, backgroundColor: theme.colors.surface2, overflow: "hidden" }}
+      style={{
+        height,
+        borderRadius: height / 2,
+        backgroundColor: theme.colors.surface2,
+        overflow: "hidden",
+      }}
     >
-      {used === null ? null : <View style={{ width: `${value}%`, height, borderRadius: height / 2, backgroundColor: toneColor(theme, tone) }} />}
+      {used === null ? null : (
+        <View
+          style={{
+            width: `${value}%`,
+            height,
+            borderRadius: height / 2,
+            backgroundColor: toneColor(theme, tone),
+          }}
+        />
+      )}
     </View>
   );
 }
 
 export function Dot({ color, size = 8 }: { color: string; size?: number }) {
-  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />;
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />
+  );
 }
 
 /** A segmented tab bar: quiet until chosen, so the content keeps the attention. */
@@ -365,7 +486,14 @@ export function Tabs<Id extends string>({
   return (
     <View
       accessibilityRole="tablist"
-      style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, borderBottomWidth: 1, borderBottomColor: colors.border, alignSelf: fill ? "stretch" : "flex-start" }}
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 4,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.border,
+        alignSelf: fill ? "stretch" : "flex-start",
+      }}
     >
       {tabs.map((tab) => {
         const selected = tab.id === value;
@@ -388,9 +516,27 @@ export function Tabs<Id extends string>({
               opacity: pressed ? 0.85 : 1,
             })}
           >
-            <Text style={{ color: selected ? colors.foreground : colors.foregroundMuted, fontSize: 13, lineHeight: 18, fontWeight: "500" }}>{tab.label}</Text>
+            <Text
+              style={{
+                color: selected ? colors.foreground : colors.foregroundMuted,
+                fontSize: 13,
+                lineHeight: 18,
+                fontWeight: "500",
+              }}
+            >
+              {tab.label}
+            </Text>
             {tab.count ? (
-              <Text style={{ color: colors.foregroundMuted, fontSize: 11, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{tab.count}</Text>
+              <Text
+                style={{
+                  color: colors.foregroundMuted,
+                  fontSize: 11,
+                  fontWeight: "600",
+                  fontVariant: ["tabular-nums"],
+                }}
+              >
+                {tab.count}
+              </Text>
             ) : null}
           </Pressable>
         );

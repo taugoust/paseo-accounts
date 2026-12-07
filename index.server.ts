@@ -1,8 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type {
-  PluginServerContext,
-  PluginSettingsState,
-} from "@getpaseo/plugin/server";
+import type { PluginServerContext, PluginSettingsState } from "@getpaseo/plugin/server";
 import { sendAlert } from "./server/alerts";
 import { ClaudeAdapter } from "./server/claude";
 import { CodexAdapter } from "./server/codex";
@@ -63,25 +60,18 @@ export default function contribute(server: PluginServerContext) {
   const nativePi = new NativePiAccounts();
   const subagentRouting = createSubagentRoutingHandlers();
   const settings = server.registerSettings(preferences);
-  const applySettings = (
-    state: PluginSettingsState<typeof preferences.schema>,
-  ) => {
+  const applySettings = (state: PluginSettingsState<typeof preferences.schema>) => {
     if (state.status === "ready") service.setPreferences(state.values);
   };
   void settings
     .read()
     .then(applySettings, (error: unknown) =>
-      console.error(
-        "[paseo-accounts] could not read preferences",
-        describe(error),
-      ),
+      console.error("[paseo-accounts] could not read preferences", describe(error)),
     );
   const stopSettings = settings.subscribe(applySettings);
   void service
     .start()
-    .catch((error: unknown) =>
-      console.error("[paseo-accounts] startup failed", describe(error)),
-    );
+    .catch((error: unknown) => console.error("[paseo-accounts] startup failed", describe(error)));
 
   server.before("agent.session_open", async ({ request }, context) => {
     // Pi owns its credentials and persisted session selection; those are never touched. Pi
@@ -152,41 +142,36 @@ export default function contribute(server: PluginServerContext) {
     const accountId = returnedAccountId(await nativePi.manage(input, context));
     return { ok: true as const, ...(accountId ? { accountId } : {}) };
   });
-  server.handle(
-    startLogin,
-    async ({ family, method, accountId }, context) => {
-      if (family === "pi") {
-        const name = accountId ? piAccountName(accountId)?.name : undefined;
-        const created = returnedAccountId(await nativePi.manage(
+  server.handle(startLogin, async ({ family, method, accountId }, context) => {
+    if (family === "pi") {
+      const name = accountId ? piAccountName(accountId)?.name : undefined;
+      const created = returnedAccountId(
+        await nativePi.manage(
           {
             operation: "add",
             ...(name ? { accountName: name } : {}),
             method: "oauth",
           },
           context,
-        ));
-        return {
-          id: randomUUID(),
-          family: "pi" as const,
-          method,
-          accountId: created
-            ? `pi-native:codex:profile:${encodeURIComponent(created)}`
-            : null,
-          step: "done" as const,
-          url: null,
-          codeUrl: null,
-          userCode: null,
-          message: null,
-          startedAt: new Date().toISOString(),
-        };
-      }
-      if (accountId) refusePiManagement(accountId);
-      return service.startLogin(family, method, accountId);
-    },
-  );
-  server.handle(submitLoginCode, ({ loginId, code }) =>
-    service.submitCode(loginId, code),
-  );
+        ),
+      );
+      return {
+        id: randomUUID(),
+        family: "pi" as const,
+        method,
+        accountId: created ? `pi-native:codex:profile:${encodeURIComponent(created)}` : null,
+        step: "done" as const,
+        url: null,
+        codeUrl: null,
+        userCode: null,
+        message: null,
+        startedAt: new Date().toISOString(),
+      };
+    }
+    if (accountId) refusePiManagement(accountId);
+    return service.startLogin(family, method, accountId);
+  });
+  server.handle(submitLoginCode, ({ loginId, code }) => service.submitCode(loginId, code));
   server.handle(cancelLogin, ({ loginId }) => service.cancelLogin(loginId));
   server.handle(renameAccount, async ({ accountId, label }, context) => {
     if (isNativePiAccount(accountId)) {
@@ -250,12 +235,20 @@ export default function contribute(server: PluginServerContext) {
     const agent = (await context.paseo.agents.ref(agentId).refresh())?.agent;
     // Legacy reloads cannot atomically reject a turn starting after this refresh.
     // Guarded/bulk calls therefore support only the native Pi bridge, never queued bindings.
-    if (onlyIfIdle && (!agent || agent.provider !== "pi" ||
-        !["idle", "error"].includes(agent.status) || agent.archivedAt))
+    if (
+      onlyIfIdle &&
+      (!agent ||
+        agent.provider !== "pi" ||
+        !["idle", "error"].includes(agent.status) ||
+        agent.archivedAt)
+    )
       return { reopened: [], deferred: [], failed: [], continuedIn: null };
     if (!agent) throw new Error("Conversation is no longer available.");
     // Pi agents on claude-bridge run on Claude Code's accounts, which this service routes.
-    if (agent.provider === "pi" && !isClaudeBridge(typeof agent.model === "string" ? agent.model : null))
+    if (
+      agent.provider === "pi" &&
+      !isClaudeBridge(typeof agent.model === "string" ? agent.model : null)
+    )
       return nativePi.switch(agentId, accountId, context, onlyIfIdle);
     if (accountId) refusePiManagement(accountId);
     return service.setAgentAccount(context.paseo, agentId, accountId);
@@ -263,9 +256,7 @@ export default function contribute(server: PluginServerContext) {
   server.handle(forkAgent, async ({ agentId, to }, { paseo }) => {
     const agent = (await paseo.agents.ref(agentId).refresh())?.agent;
     if (agent?.provider === "pi" || to === "pi")
-      throw new Error(
-        "Pi accounts are switched explicitly in place, not by provider forks.",
-      );
+      throw new Error("Pi accounts are switched explicitly in place, not by provider forks.");
     return service.forkAgent(paseo, agentId, to);
   });
   server.handle(setAccountPriority, async ({ accountId, priority }) => {
@@ -274,11 +265,7 @@ export default function contribute(server: PluginServerContext) {
     return { ok: true as const };
   });
   server.handle(testAlert, async ({ url }) => {
-    await sendAlert(
-      url,
-      "Test alert",
-      "Alerts from paseo-accounts arrive here.",
-    );
+    await sendAlert(url, "Test alert", "Alerts from paseo-accounts arrive here.");
     return { ok: true as const };
   });
   server.handle(setAccountFolders, ({ accountId, paths }, { paseo }) => {

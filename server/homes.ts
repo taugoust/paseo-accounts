@@ -1,7 +1,30 @@
-import { copyFile, lstat, mkdir, readFile, readdir, readlink, realpath, rename, rm, rmdir, stat, symlink, unlink, writeFile } from "node:fs/promises";
+import {
+  copyFile,
+  lstat,
+  mkdir,
+  readFile,
+  readdir,
+  readlink,
+  realpath,
+  rename,
+  rm,
+  rmdir,
+  stat,
+  symlink,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { join, sep } from "node:path";
-import { homesDir, mainClaudeDir, mainClaudeGlobalConfig, mainCodexHome, mainCopilotHome, mainKimiHome, mainPiDir } from "./paths";
+import {
+  homesDir,
+  mainClaudeDir,
+  mainClaudeGlobalConfig,
+  mainCodexHome,
+  mainCopilotHome,
+  mainKimiHome,
+  mainPiDir,
+} from "./paths";
 
 /**
  * A managed account home is a real directory holding that account's own credentials and account
@@ -31,7 +54,8 @@ async function exists(path: string): Promise<boolean> {
 async function syncOverlay(home: string, spec: OverlaySpec): Promise<void> {
   await mkdir(home, { recursive: true, mode: 0o700 });
   await mkdir(spec.main, { recursive: true, mode: 0o700 });
-  for (const directory of spec.shareDirs) await mkdir(join(spec.main, directory), { recursive: true });
+  for (const directory of spec.shareDirs)
+    await mkdir(join(spec.main, directory), { recursive: true });
 
   for (const name of await readdir(spec.main)) {
     if (name === ".DS_Store" || spec.isPrivate(name)) continue;
@@ -49,9 +73,16 @@ async function syncOverlay(home: string, spec: OverlaySpec): Promise<void> {
     const targetStat = await stat(target).catch(() => null);
     if (!targetStat) continue;
     try {
-      await symlink(target, link, process.platform === "win32" && targetStat.isDirectory() ? "junction" : undefined);
+      await symlink(
+        target,
+        link,
+        process.platform === "win32" && targetStat.isDirectory() ? "junction" : undefined,
+      );
     } catch (error) {
-      console.warn(`[paseo-accounts] could not share ${name} with ${home}`, error instanceof Error ? error.message : error);
+      console.warn(
+        `[paseo-accounts] could not share ${name} with ${home}`,
+        error instanceof Error ? error.message : error,
+      );
     }
   }
 
@@ -59,7 +90,8 @@ async function syncOverlay(home: string, spec: OverlaySpec): Promise<void> {
   for (const name of await readdir(home)) {
     const link = join(home, name);
     const current = await lstat(link).catch(() => null);
-    if (current?.isSymbolicLink() && !(await exists(link))) await unlink(link).catch(() => undefined);
+    if (current?.isSymbolicLink() && !(await exists(link)))
+      await unlink(link).catch(() => undefined);
   }
 }
 
@@ -190,7 +222,11 @@ function isObject(value: unknown): value is Json {
  * objects merge (main wins; entries main removed since the last sync are dropped), lists union,
  * and a `true` from main is adopted.
  */
-export function mergeShared(current: unknown, main: unknown, removedKeys: ReadonlySet<string> = new Set()): unknown {
+export function mergeShared(
+  current: unknown,
+  main: unknown,
+  removedKeys: ReadonlySet<string> = new Set(),
+): unknown {
   if (isObject(main)) {
     const merged: Json = isObject(current) ? { ...current } : {};
     for (const key of removedKeys) if (!(key in main)) delete merged[key];
@@ -198,7 +234,9 @@ export function mergeShared(current: unknown, main: unknown, removedKeys: Readon
   }
   if (Array.isArray(main)) {
     const union = Array.isArray(current) ? [...current] : [];
-    for (const entry of main) if (!union.some((existing) => JSON.stringify(existing) === JSON.stringify(entry))) union.push(entry);
+    for (const entry of main)
+      if (!union.some((existing) => JSON.stringify(existing) === JSON.stringify(entry)))
+        union.push(entry);
     return union;
   }
   if (typeof main === "boolean") return main || current === true;
@@ -208,7 +246,9 @@ export function mergeShared(current: unknown, main: unknown, removedKeys: Readon
 async function readJsonObject(path: string): Promise<Record<string, unknown> | null> {
   try {
     const value = JSON.parse(await readFile(path, "utf8")) as unknown;
-    return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
   } catch {
     return null;
   }
@@ -257,7 +297,8 @@ async function syncClaudeGlobalConfig(home: string): Promise<void> {
   if (!targetExists) {
     // Seed a new account with the user's preferences, MCP servers and project trust — not identity.
     const seed: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(main ?? {})) if (!isAccountKey(key)) seed[key] = value;
+    for (const [key, value] of Object.entries(main ?? {}))
+      if (!isAccountKey(key)) seed[key] = value;
     seed.hasCompletedOnboarding = true;
     await writeJsonAtomically(target, seed);
     lastMcpSync.set(home, sourceStat?.mtimeMs ?? 0);
@@ -275,7 +316,8 @@ async function syncClaudeGlobalConfig(home: string): Promise<void> {
     for (const [path, settings] of Object.entries(isObject(main.projects) ? main.projects : {})) {
       if (!isObject(settings)) continue;
       const merged: Json = isObject(projects[path]) ? { ...(projects[path] as Json) } : {};
-      for (const key of SHARED_PROJECT_KEYS) if (key in settings) merged[key] = mergeShared(merged[key], settings[key]);
+      for (const key of SHARED_PROJECT_KEYS)
+        if (key in settings) merged[key] = mergeShared(merged[key], settings[key]);
       projects[path] = merged;
     }
     next.projects = projects;
@@ -292,7 +334,15 @@ export async function prepareClaudeHome(home: string, force = false): Promise<vo
   if (!force && last && Date.now() - last < SYNC_TTL_MS) return;
   await syncOverlay(home, {
     main: mainClaudeDir(),
-    shareDirs: ["projects", "file-history", "todos", "plans", "tasks", "session-env", "shell-snapshots"],
+    shareDirs: [
+      "projects",
+      "file-history",
+      "todos",
+      "plans",
+      "tasks",
+      "session-env",
+      "shell-snapshots",
+    ],
     isPrivate: claudePrivate,
   });
   await syncClaudeGlobalConfig(home);
@@ -375,7 +425,9 @@ export async function prepareKimiHome(home: string, force = false): Promise<void
     isPrivate: kimiPrivate,
   });
   // COPYFILE_EXCL: once the account has its own config (after its sign-in), it's left alone.
-  await copyFile(join(mainKimiHome(), "config.toml"), join(home, "config.toml"), 1).catch(() => undefined);
+  await copyFile(join(mainKimiHome(), "config.toml"), join(home, "config.toml"), 1).catch(
+    () => undefined,
+  );
   lastSync.set(home, Date.now());
 }
 
@@ -383,13 +435,22 @@ export async function prepareKimiHome(home: string, force = false): Promise<void
 
 /** `config.json` names the signed-in GitHub user; the SQLite session index stays per home too. */
 function copilotPrivate(name: string): boolean {
-  return name === "config.json" || name.startsWith("session-store.db") || isTemporary(name) || name.endsWith(".lock");
+  return (
+    name === "config.json" ||
+    name.startsWith("session-store.db") ||
+    isTemporary(name) ||
+    name.endsWith(".lock")
+  );
 }
 
 export async function prepareCopilotHome(home: string, force = false): Promise<void> {
   const last = lastSync.get(home);
   if (!force && last && Date.now() - last < SYNC_TTL_MS) return;
-  await syncOverlay(home, { main: mainCopilotHome(), shareDirs: ["session-state"], isPrivate: copilotPrivate });
+  await syncOverlay(home, {
+    main: mainCopilotHome(),
+    shareDirs: ["session-state"],
+    isPrivate: copilotPrivate,
+  });
   lastSync.set(home, Date.now());
 }
 
@@ -397,7 +458,13 @@ export async function prepareCopilotHome(home: string, force = false): Promise<v
 
 /** Only the sign-ins are per account; settings, models, extensions and sessions are shared. */
 function piPrivate(name: string): boolean {
-  return name === "auth.json" || name.startsWith("auth.json.") || name === "pi-debug.log" || isTemporary(name) || name.endsWith(".lock");
+  return (
+    name === "auth.json" ||
+    name.startsWith("auth.json.") ||
+    name === "pi-debug.log" ||
+    isTemporary(name) ||
+    name.endsWith(".lock")
+  );
 }
 
 export async function preparePiHome(home: string, force = false): Promise<void> {

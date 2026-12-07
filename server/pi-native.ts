@@ -37,10 +37,7 @@ function descriptorPath(agentId: string, base: string): string {
     `${createHash("sha256").update(agentId).digest("hex")}.accounts.json`,
   );
 }
-export async function readDescriptor(
-  agentId: string,
-  base = bridgeDir(),
-): Promise<unknown> {
+export async function readDescriptor(agentId: string, base = bridgeDir()): Promise<unknown> {
   try {
     const dir = join(base, "operators");
     const ds = await lstat(dir);
@@ -114,8 +111,7 @@ export function callBridge(
     request: body,
   };
   const frame = `${JSON.stringify(envelope)}\n`;
-  if (Buffer.byteLength(frame) > 32 * 1024)
-    throw new Error("Oversized account-controls request");
+  if (Buffer.byteLength(frame) > 32 * 1024) throw new Error("Oversized account-controls request");
   return new Promise((resolve, reject) => {
     let socket: ReturnType<typeof connect> | undefined,
       settled = false,
@@ -137,15 +133,12 @@ export function callBridge(
         const st = await lstat(d.socketPath);
         if (
           !st.isSocket() ||
-          (typeof process.getuid === "function" &&
-            st.uid !== process.getuid()) ||
+          (typeof process.getuid === "function" && st.uid !== process.getuid()) ||
           (st.mode & 0o777) !== 0o600
         )
           throw new Error("Account-controls socket is not private");
         socket = connect(d.socketPath);
-        socket.setTimeout(timeoutMs, () =>
-          finish(new Error("Account-controls request timed out")),
-        );
+        socket.setTimeout(timeoutMs, () => finish(new Error("Account-controls request timed out")));
         socket.once("error", (error) => finish(error));
         socket.once("connect", () => socket!.write(frame));
         socket.on("data", (chunk) => {
@@ -155,8 +148,7 @@ export function callBridge(
           const nl = buffer.indexOf("\n");
           if (nl < 0) return;
           try {
-            if (nl !== buffer.length - 1)
-              throw new Error("Unexpected account-controls framing");
+            if (nl !== buffer.length - 1) throw new Error("Unexpected account-controls framing");
             const reply = JSON.parse(buffer.slice(0, nl));
             if (
               !reply ||
@@ -168,9 +160,7 @@ export function callBridge(
               throw new Error("Invalid account-controls response");
             if (!reply.success)
               throw new Error(
-                typeof reply.error === "string"
-                  ? reply.error
-                  : "Account-controls request failed",
+                typeof reply.error === "string" ? reply.error : "Account-controls request failed",
               );
             if (
               reply.agentId !== d.agentId ||
@@ -186,10 +176,7 @@ export function callBridge(
         });
         socket.once("end", () => {
           buffer += decoder.end();
-          if (!settled)
-            finish(
-              new Error("Account-controls bridge closed without response"),
-            );
+          if (!settled) finish(new Error("Account-controls bridge closed without response"));
         });
       } catch (error) {
         finish(error instanceof Error ? error : new Error(String(error)));
@@ -210,15 +197,10 @@ export function createAccountControlsHandlers() {
       current.agent.workspaceId !== input.workspaceId ||
       current.agent.provider !== "pi"
     )
-      throw new Error(
-        "Account-controls request does not match current Pi agent workspace.",
-      );
+      throw new Error("Account-controls request does not match current Pi agent workspace.");
   }
   return {
-    manage: async (
-      request: Record<string, unknown>,
-      context: PluginHandlerContext,
-    ) => {
+    manage: async (request: Record<string, unknown>, context: PluginHandlerContext) => {
       const agents = await context.paseo.agents.list({ page: { limit: 200 } });
       const candidates = agents.entries
         .map(({ agent }) => agent)
@@ -226,17 +208,12 @@ export function createAccountControlsHandlers() {
           (agent) =>
             agent.provider === "pi" &&
             !agent.archivedAt &&
-            !(["running", "initializing", "closed"] as string[]).includes(
-              agent.status,
-            ) &&
+            !(["running", "initializing", "closed"] as string[]).includes(agent.status) &&
             !!agent.workspaceId,
         );
       let lastError = "No idle Pi session is available to manage accounts.";
       for (const agent of candidates) {
-        await validate(
-          { agentId: agent.id, workspaceId: agent.workspaceId! },
-          context,
-        );
+        await validate({ agentId: agent.id, workspaceId: agent.workspaceId! }, context);
         const d = await readDescriptor(agent.id);
         if (!validDescriptor(d, agent.id)) continue;
         try {
@@ -252,10 +229,7 @@ export function createAccountControlsHandlers() {
             },
             15 * 60_000,
           );
-          await validate(
-            { agentId: agent.id, workspaceId: agent.workspaceId! },
-            context,
-          );
+          await validate({ agentId: agent.id, workspaceId: agent.workspaceId! }, context);
           const latest = await readDescriptor(agent.id);
           if (
             !validDescriptor(latest, agent.id) ||
@@ -319,8 +293,7 @@ export function createAccountControlsHandlers() {
           sessionId: d.sessionId,
           runtimeEpoch: d.runtimeEpoch,
           snapshot: null,
-          reason:
-            "Native Pi account controls are unavailable. Refresh to retry.",
+          reason: "Native Pi account controls are unavailable. Refresh to retry.",
         };
       }
     },
@@ -336,9 +309,7 @@ export function createAccountControlsHandlers() {
         d.runtimeEpoch !== input.expectedRuntimeEpoch ||
         d.serviceEpoch !== input.request.expectedServiceEpoch
       )
-        throw new Error(
-          "The active Pi session changed. Refresh before switching accounts.",
-        );
+        throw new Error("The active Pi session changed. Refresh before switching accounts.");
       const parsed = piSwitchResultSchema.parse(
         await callBridge(d, {
           operation: "switch",
@@ -359,9 +330,7 @@ export function createAccountControlsHandlers() {
         latest.runtimeEpoch !== d.runtimeEpoch ||
         latest.serviceEpoch !== d.serviceEpoch
       )
-        throw new Error(
-          "The active Pi or account-controls service changed during the request.",
-        );
+        throw new Error("The active Pi or account-controls service changed during the request.");
       return parsed;
     },
   };

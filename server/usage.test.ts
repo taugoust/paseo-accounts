@@ -8,7 +8,12 @@ const reading = (patch: Partial<Usage> = {}): Usage => ({
   windows: [
     { id: "five_hour", label: "5-hour", usedPercent: 92, resetsAt: "2026-09-23T08:10:00.000Z" },
     { id: "seven_day", label: "Weekly", usedPercent: 9, resetsAt: "2026-09-29T20:00:00.000Z" },
-    { id: "weekly_fable", label: "Weekly · Fable", usedPercent: 0, resetsAt: "2026-09-29T20:00:00.000Z" },
+    {
+      id: "weekly_fable",
+      label: "Weekly · Fable",
+      usedPercent: 0,
+      resetsAt: "2026-09-29T20:00:00.000Z",
+    },
   ],
   error: null,
   cached: false,
@@ -35,7 +40,10 @@ describe("showLimit", () => {
 
 describe("mergeUsage", () => {
   it("keeps the last windows through a failed or rate-limited refresh", () => {
-    const merged = mergeUsage(reading(), reading({ fetchedAt: "2026-09-23T08:05:00.000Z", windows: [], error: "offline" }));
+    const merged = mergeUsage(
+      reading(),
+      reading({ fetchedAt: "2026-09-23T08:05:00.000Z", windows: [], error: "offline" }),
+    );
     expect(merged.windows).toHaveLength(3);
     expect(merged.error).toBe("offline");
     expect(merged.fetchedAt).toBe("2026-09-23T08:00:00.000Z");

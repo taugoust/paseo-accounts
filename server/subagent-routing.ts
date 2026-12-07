@@ -44,29 +44,33 @@ function call(d: Descriptor, operation: string, extra: Record<string, unknown> =
 /** Throws unless the bridge still publishes the same session and runtime. */
 async function assertSameSession(agentId: string, d: Descriptor) {
   const latest = await readSubagentDescriptor(agentId);
-  const same = latest?.sessionId === d.sessionId
-    && latest.runtimeEpoch === d.runtimeEpoch
-    && latest.serviceEpoch === d.serviceEpoch;
+  const same =
+    latest?.sessionId === d.sessionId &&
+    latest.runtimeEpoch === d.runtimeEpoch &&
+    latest.serviceEpoch === d.serviceEpoch;
   if (!same) throw new Error(SESSION_CHANGED);
 }
 
 /** Throws unless the agent is still the same Pi agent in the same workspace. */
 async function assertSamePiAgent(input: Target, context: PluginHandlerContext) {
   const current = await context.paseo.agents.ref(input.agentId).refresh();
-  const same = current?.agent.id === input.agentId
-    && current.agent.workspaceId === input.workspaceId
-    && current.agent.provider === "pi";
+  const same =
+    current?.agent.id === input.agentId &&
+    current.agent.workspaceId === input.workspaceId &&
+    current.agent.provider === "pi";
   if (!same) throw new Error("Pi agent changed");
 }
 
 /** A sorted list of distinct provider IDs, as the bridge sends it. */
 function isProviderList(value: unknown): value is string[] {
   if (!Array.isArray(value)) return false;
-  return value.every((provider, index) =>
-    typeof provider === "string"
-    && provider.length > 0
-    && provider.length <= 128
-    && (index === 0 || value[index - 1] < provider));
+  return value.every(
+    (provider, index) =>
+      typeof provider === "string" &&
+      provider.length > 0 &&
+      provider.length <= 128 &&
+      (index === 0 || value[index - 1] < provider),
+  );
 }
 
 function parseSnapshot(value: unknown, d: Descriptor): SubagentRoutingSnapshot {
@@ -96,10 +100,11 @@ export function createSubagentRoutingHandlers() {
   async function codexAccounts(input: Target, context: PluginHandlerContext, d: Descriptor) {
     const status = await accounts.status({ ...input, providerId: PI_PROVIDER }, context);
     if (!status.available) return [];
-    const sameRuntime = status.snapshot
-      && status.sessionId === d.sessionId
-      && status.runtimeEpoch === d.runtimeEpoch
-      && status.snapshot.sessionId === d.sessionId;
+    const sameRuntime =
+      status.snapshot &&
+      status.sessionId === d.sessionId &&
+      status.runtimeEpoch === d.runtimeEpoch &&
+      status.snapshot.sessionId === d.sessionId;
     if (!sameRuntime) throw new Error(SESSION_CHANGED);
     return status.snapshot!.accounts.map((account) => ({ id: account.id, label: account.label }));
   }
@@ -141,10 +146,11 @@ export function createSubagentRoutingHandlers() {
   async function set(input: SetInput, context: PluginHandlerContext) {
     await assertSamePiAgent(input, context);
     const d = await readSubagentDescriptor(input.agentId);
-    const expected = d
-      && d.sessionId === input.request.expectedSessionId
-      && d.runtimeEpoch === input.expectedRuntimeEpoch
-      && d.serviceEpoch === input.request.expectedServiceEpoch;
+    const expected =
+      d &&
+      d.sessionId === input.request.expectedSessionId &&
+      d.runtimeEpoch === input.expectedRuntimeEpoch &&
+      d.serviceEpoch === input.request.expectedServiceEpoch;
     if (!expected) throw new Error(SESSION_CHANGED);
 
     const raw = await call(d!, "set", {

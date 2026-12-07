@@ -15,7 +15,12 @@ import {
   type UsageRead,
 } from "./adapter";
 import { browserCaptureScript, providerCommand } from "./binaries";
-import { CLAUDE_RESET_PROGRAM, describeResetBlock, parseClaudeResets, readClaimReply } from "./claude-resets";
+import {
+  CLAUDE_RESET_PROGRAM,
+  describeResetBlock,
+  parseClaudeResets,
+  readClaimReply,
+} from "./claude-resets";
 import { prepareClaudeHome } from "./homes";
 import { detectClaudeLimit, detectClaudeSignOut } from "./limits";
 import { mainClaudeGlobalConfig } from "./paths";
@@ -34,15 +39,31 @@ function apiHeaders(token: string): Record<string, string> {
 }
 
 function isFresh(credentials: Credentials | null): credentials is Credentials {
-  return Boolean(credentials?.accessToken) && (!credentials?.expiresAt || credentials.expiresAt > Date.now() + 60_000);
+  return (
+    Boolean(credentials?.accessToken) &&
+    (!credentials?.expiresAt || credentials.expiresAt > Date.now() + 60_000)
+  );
 }
 
 function statusFailure(status: number): RedeemReply {
-  if (status === 429) return { outcome: "error", message: "Too many attempts. Wait a minute and try again.", left: null };
+  if (status === 429)
+    return {
+      outcome: "error",
+      message: "Too many attempts. Wait a minute and try again.",
+      left: null,
+    };
   if (status === 401 || status === 403) {
-    return { outcome: "error", message: "Claude rejected this account's sign-in. Sign it in again, then retry.", left: null };
+    return {
+      outcome: "error",
+      message: "Claude rejected this account's sign-in. Sign it in again, then retry.",
+      left: null,
+    };
   }
-  return { outcome: "error", message: `Claude answered with HTTP ${status}. Try again later.`, left: null };
+  return {
+    outcome: "error",
+    message: `Claude answered with HTTP ${status}. Try again later.`,
+    left: null,
+  };
 }
 
 function describe(error: unknown): string {
@@ -73,7 +94,10 @@ export class ClaudeAdapter implements FamilyAdapter {
     const { command, prefix } = await providerCommand("claude");
     const result = await run(command, [...prefix, "--version"], { timeoutMs: 30_000 });
     if (result.code === 0) return { ok: true, detail: null };
-    return { ok: false, detail: (result.stderr || result.stdout).trim().split("\n")[0] || `${command} not found` };
+    return {
+      ok: false,
+      detail: (result.stderr || result.stdout).trim().split("\n")[0] || `${command} not found`,
+    };
   }
 
   prepareHome(home: string): Promise<void> {
@@ -116,27 +140,54 @@ export class ClaudeAdapter implements FamilyAdapter {
           const body = (await response.json()) as { cedar_ember?: unknown };
           const windows = parseUsage(body);
           this.noteResetStatus(home, body.cedar_ember);
-          return { fetchedAt, windows, error: null, cached: false, resets: parseClaudeResets(body.cedar_ember).offer };
+          return {
+            fetchedAt,
+            windows,
+            error: null,
+            cached: false,
+            resets: parseClaudeResets(body.cedar_ember).offer,
+          };
         }
         // Anthropic rate-limits this endpoint (Claude Code and Paseo read it too). Wait as long as it
         // asks; meanwhile the last reading stays up, or Claude Code's own cached copy if it's newer.
         if (response.status === 429) {
           const retryAt = Date.now() + retryDelayMs(response.headers.get("retry-after"));
           const cached = await cachedUsage(home);
-          return { ...(cached ?? { fetchedAt, windows: [], error: null, cached: false, resets: null }), retryAt };
+          return {
+            ...(cached ?? { fetchedAt, windows: [], error: null, cached: false, resets: null }),
+            retryAt,
+          };
         }
         if (response.status !== 401 && response.status !== 403) {
-          return { fetchedAt, windows: [], error: `Usage request failed (HTTP ${response.status})`, cached: false, resets: null };
+          return {
+            fetchedAt,
+            windows: [],
+            error: `Usage request failed (HTTP ${response.status})`,
+            cached: false,
+            resets: null,
+          };
         }
       } catch (error) {
-        return { fetchedAt, windows: [], error: error instanceof Error ? error.message : String(error), cached: false, resets: null };
+        return {
+          fetchedAt,
+          windows: [],
+          error: error instanceof Error ? error.message : String(error),
+          cached: false,
+          resets: null,
+        };
       }
     }
     // An idle account's token may have expired; Claude Code refreshes it on next use. Until then,
     // show the last utilisation Claude Code itself cached for this account.
     const cached = await cachedUsage(home);
     if (cached) return cached;
-    return { fetchedAt, windows: [], error: "Usage shows up after this account is next used.", cached: false, resets: null };
+    return {
+      fetchedAt,
+      windows: [],
+      error: "Usage shows up after this account is next used.",
+      cached: false,
+      resets: null,
+    };
   }
 
   /** Logs (only when it changes) why an account does or doesn't show a banked reset. */
@@ -159,11 +210,15 @@ export class ClaudeAdapter implements FamilyAdapter {
     if (!pending) {
       pending = (async () => {
         const { command, prefix } = await providerCommand("claude");
-        await run(command, [...prefix, "-p", "/usage", "--no-session-persistence", "--output-format", "json"], {
-          env: spawnEnv(await this.env(home)),
-          cwd: tmpdir(),
-          timeoutMs: 90_000,
-        });
+        await run(
+          command,
+          [...prefix, "-p", "/usage", "--no-session-persistence", "--output-format", "json"],
+          {
+            env: spawnEnv(await this.env(home)),
+            cwd: tmpdir(),
+            timeoutMs: 90_000,
+          },
+        );
         return readCredentials(home).catch(() => null);
       })().finally(() => this.renewing.delete(key));
       this.renewing.set(key, pending);
@@ -171,12 +226,19 @@ export class ClaudeAdapter implements FamilyAdapter {
     return pending;
   }
 
-  async redeemReset(home: string | null, options: { onlyAtLimit?: boolean } = {}): Promise<RedeemReply> {
+  async redeemReset(
+    home: string | null,
+    options: { onlyAtLimit?: boolean } = {},
+  ): Promise<RedeemReply> {
     let credentials = await readCredentials(home).catch(() => null);
     if (!isFresh(credentials)) credentials = await this.renewLogin(home);
     const token = credentials?.accessToken;
     if (!token || !isFresh(credentials)) {
-      return { outcome: "error", message: "Couldn't use this account's sign-in. Sign it in again, then retry.", left: null };
+      return {
+        outcome: "error",
+        message: "Couldn't use this account's sign-in. Sign it in again, then retry.",
+        left: null,
+      };
     }
 
     // Ask which grant is next: the server only accepts that one.
@@ -187,14 +249,25 @@ export class ClaudeAdapter implements FamilyAdapter {
         signal: AbortSignal.timeout(15_000),
       });
       if (!response.ok) return statusFailure(response.status);
-      status = parseClaudeResets(((await response.json()) as { cedar_ember?: unknown }).cedar_ember);
+      status = parseClaudeResets(
+        ((await response.json()) as { cedar_ember?: unknown }).cedar_ember,
+      );
     } catch (error) {
-      return { outcome: "error", message: `Couldn't check the account's resets: ${describe(error)}`, left: null };
+      return {
+        outcome: "error",
+        message: `Couldn't check the account's resets: ${describe(error)}`,
+        left: null,
+      };
     }
-    if (!status.offer || !status.nextGrantId) return { outcome: "none", message: "No banked resets left on this account.", left: 0 };
+    if (!status.offer || !status.nextGrantId)
+      return { outcome: "none", message: "No banked resets left on this account.", left: 0 };
     if (options.onlyAtLimit && !status.atLimit) {
       // Something refilled the account since the limit hit, e.g. another host sharing it spent a reset.
-      return { outcome: "not_limited", message: "Claude says this account has room again, so the reset was kept.", left: status.offer.available };
+      return {
+        outcome: "not_limited",
+        message: "Claude says this account has room again, so the reset was kept.",
+        left: status.offer.available,
+      };
     }
     if (!status.offer.usableNow) {
       return {
@@ -205,12 +278,21 @@ export class ClaudeAdapter implements FamilyAdapter {
     }
 
     const organization = await this.organizationId(home);
-    if (!organization) return { outcome: "error", message: "Couldn't tell which Claude organization this account belongs to.", left: null };
+    if (!organization)
+      return {
+        outcome: "error",
+        message: "Couldn't tell which Claude organization this account belongs to.",
+        left: null,
+      };
     try {
       const response = await fetch(`${API}/api/organizations/${organization}/reset_rate_limits`, {
         method: "POST",
         headers: apiHeaders(token),
-        body: JSON.stringify({ program: CLAUDE_RESET_PROGRAM, grant_id: status.nextGrantId, request_id: randomUUID() }),
+        body: JSON.stringify({
+          program: CLAUDE_RESET_PROGRAM,
+          grant_id: status.nextGrantId,
+          request_id: randomUUID(),
+        }),
         signal: AbortSignal.timeout(25_000),
       });
       if (!response.ok) return statusFailure(response.status);
@@ -226,12 +308,19 @@ export class ClaudeAdapter implements FamilyAdapter {
 
   /** The account's organization UUID, as Claude Code records it. */
   private async organizationId(home: string | null): Promise<string | null> {
-    const config = parseJsonObject(await readFile(home ? join(home, ".claude.json") : mainClaudeGlobalConfig(), "utf8").catch(() => ""));
+    const config = parseJsonObject(
+      await readFile(home ? join(home, ".claude.json") : mainClaudeGlobalConfig(), "utf8").catch(
+        () => "",
+      ),
+    );
     const account = config?.oauthAccount as { organizationUuid?: unknown } | undefined;
     let id = typeof account?.organizationUuid === "string" ? account.organizationUuid : null;
     if (!id) {
       const { command, prefix } = await providerCommand("claude");
-      const result = await run(command, [...prefix, "auth", "status", "--json"], { env: spawnEnv(await this.env(home)), timeoutMs: 30_000 });
+      const result = await run(command, [...prefix, "auth", "status", "--json"], {
+        env: spawnEnv(await this.env(home)),
+        timeoutMs: 30_000,
+      });
       id = str(parseJsonObject(result.stdout)?.orgId);
     }
     return id && /^[0-9a-f-]{8,64}$/i.test(id) ? id : null;
@@ -246,21 +335,36 @@ export class ClaudeAdapter implements FamilyAdapter {
       env.BROWSER = shim;
       env.PASEO_ACCOUNTS_BROWSER_OUT = capture;
     }
-    return new ClaudeLogin(command, [...prefix, "auth", "login", "--claudeai"], env, shim ? capture : null);
+    return new ClaudeLogin(
+      command,
+      [...prefix, "auth", "login", "--claudeai"],
+      env,
+      shim ? capture : null,
+    );
   }
 
   async logout(home: string | null): Promise<void> {
     const { command, prefix } = await providerCommand("claude");
-    const result = await run(command, [...prefix, "auth", "logout"], { env: spawnEnv(await this.env(home)), timeoutMs: 30_000 });
+    const result = await run(command, [...prefix, "auth", "logout"], {
+      env: spawnEnv(await this.env(home)),
+      timeoutMs: 30_000,
+    });
     if (!home) {
-      if (result.code !== 0) throw new Error(`claude auth logout failed: ${result.stderr.trim() || `exit ${result.code}`}`);
+      if (result.code !== 0)
+        throw new Error(
+          `claude auth logout failed: ${result.stderr.trim() || `exit ${result.code}`}`,
+        );
       return;
     }
     if (result.code === 0 || process.platform !== "darwin") return; // Elsewhere the login lives in the home itself.
     // Don't leave a live refresh token behind in the keychain for a home that is about to be deleted.
-    await run("/usr/bin/security", ["delete-generic-password", "-a", keychainAccount(), "-s", keychainService(home)], {
-      timeoutMs: 10_000,
-    });
+    await run(
+      "/usr/bin/security",
+      ["delete-generic-password", "-a", keychainAccount(), "-s", keychainService(home)],
+      {
+        timeoutMs: 10_000,
+      },
+    );
   }
 
   detectLimit = detectClaudeLimit;
@@ -277,7 +381,12 @@ class ClaudeLogin extends ProgressEmitter implements LoginHandle {
   private exited = false;
   private killTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(command: string, args: string[], env: NodeJS.ProcessEnv, private readonly capture: string | null) {
+  constructor(
+    command: string,
+    args: string[],
+    env: NodeJS.ProcessEnv,
+    private readonly capture: string | null,
+  ) {
     super();
     this.child = spawn(command, args, { env, stdio: ["pipe", "pipe", "pipe"] });
     this.child.stdin.on("error", () => undefined);
@@ -306,13 +415,16 @@ class ClaudeLogin extends ProgressEmitter implements LoginHandle {
     this.child.stdout.on("data", (chunk: string) => {
       this.stdout = (this.stdout + stripAnsi(chunk)).slice(-16_384);
       const manual = firstUrl(this.stdout, /\/oauth\/authorize/);
-      if (manual && manual !== this.progress.codeUrl) this.update({ codeUrl: manual, step: "waiting" });
+      if (manual && manual !== this.progress.codeUrl)
+        this.update({ codeUrl: manual, step: "waiting" });
     });
     this.child.stderr.on("data", (chunk: string) => {
       const text = stripAnsi(chunk);
       this.stderr = (this.stderr + text).slice(-16_384);
       if (/invalid code/i.test(text)) {
-        this.update({ message: "That code didn't work. Copy the whole code from the page and paste it again." });
+        this.update({
+          message: "That code didn't work. Copy the whole code from the page and paste it again.",
+        });
       }
     });
     if (capture) {
@@ -358,7 +470,8 @@ class ClaudeLogin extends ProgressEmitter implements LoginHandle {
 
 function friendlyFailure(message: string): string {
   if (!message) return "Sign-in did not finish.";
-  if (/status code 400/i.test(message)) return "That code was rejected. Start again and paste the newest code.";
+  if (/status code 400/i.test(message))
+    return "That code was rejected. Start again and paste the newest code.";
   return message.replace(/^Login failed:\s*/i, "Sign-in failed: ");
 }
 
@@ -384,9 +497,14 @@ function keychainAccount(): string {
 function storageDir(home: string | null): { path: string; hashed: boolean } {
   if (home) return { path: home, hashed: true };
   const secure = process.env.CLAUDE_SECURESTORAGE_CONFIG_DIR;
-  if (secure !== undefined) return secure ? { path: secure, hashed: true } : { path: join(homedir(), ".claude"), hashed: false };
+  if (secure !== undefined)
+    return secure
+      ? { path: secure, hashed: true }
+      : { path: join(homedir(), ".claude"), hashed: false };
   const config = process.env.CLAUDE_CONFIG_DIR;
-  return config ? { path: config, hashed: true } : { path: join(homedir(), ".claude"), hashed: false };
+  return config
+    ? { path: config, hashed: true }
+    : { path: join(homedir(), ".claude"), hashed: false };
 }
 
 /** Matches Claude Code: "Claude Code-credentials" plus the first 8 hex of sha256(NFC path) for custom dirs. */
@@ -398,14 +516,17 @@ export function keychainService(home: string | null): string {
 
 function parseCredentials(raw: string): Credentials | null {
   let text = raw.trim();
-  if (/^[0-9a-f]+$/i.test(text) && text.length % 2 === 0) text = Buffer.from(text, "hex").toString("utf8");
+  if (/^[0-9a-f]+$/i.test(text) && text.length % 2 === 0)
+    text = Buffer.from(text, "hex").toString("utf8");
   const parsed = parseJsonObject(text);
   const oauth = parsed?.claudeAiOauth as Record<string, unknown> | undefined;
   if (!oauth) return null;
   return {
     accessToken: str(oauth.accessToken),
     expiresAt: typeof oauth.expiresAt === "number" ? oauth.expiresAt : null,
-    scopes: Array.isArray(oauth.scopes) ? oauth.scopes.filter((scope): scope is string => typeof scope === "string") : null,
+    scopes: Array.isArray(oauth.scopes)
+      ? oauth.scopes.filter((scope): scope is string => typeof scope === "string")
+      : null,
   };
 }
 
@@ -427,12 +548,23 @@ async function readCredentials(home: string | null): Promise<Credentials | null>
 }
 
 async function cachedUsage(home: string | null): Promise<Usage | null> {
-  const config = parseJsonObject(await readFile(home ? join(home, ".claude.json") : mainClaudeGlobalConfig(), "utf8").catch(() => ""));
-  const cache = config?.cachedUsageUtilization as { fetchedAtMs?: unknown; utilization?: unknown } | undefined;
+  const config = parseJsonObject(
+    await readFile(home ? join(home, ".claude.json") : mainClaudeGlobalConfig(), "utf8").catch(
+      () => "",
+    ),
+  );
+  const cache = config?.cachedUsageUtilization as
+    { fetchedAtMs?: unknown; utilization?: unknown } | undefined;
   if (!cache || typeof cache.fetchedAtMs !== "number") return null;
   const windows = parseUsage(cache.utilization);
   if (windows.length === 0) return null;
-  return { fetchedAt: new Date(cache.fetchedAtMs).toISOString(), windows, error: null, cached: true, resets: null };
+  return {
+    fetchedAt: new Date(cache.fetchedAtMs).toISOString(),
+    windows,
+    error: null,
+    cached: true,
+    resets: null,
+  };
 }
 
 const WINDOW_LABELS: Array<[key: string, label: string]> = [
@@ -449,13 +581,19 @@ export function parseUsage(body: unknown): UsageWindow[] {
   for (const [key, label] of WINDOW_LABELS) {
     const entry = record[key] as { utilization?: unknown; resets_at?: unknown } | null | undefined;
     if (entry && typeof entry.utilization === "number") {
-      windows.push({ id: key, label, usedPercent: entry.utilization, resetsAt: isoDate(entry.resets_at) });
+      windows.push({
+        id: key,
+        label,
+        usedPercent: entry.utilization,
+        resetsAt: isoDate(entry.resets_at),
+      });
     }
   }
   if (Array.isArray(record.limits)) {
     for (const limit of record.limits as Array<Record<string, unknown>>) {
       if (limit?.kind !== "weekly_scoped" || typeof limit.percent !== "number") continue;
-      const scope = limit.scope as { model?: { display_name?: unknown }; surface?: { display_name?: unknown } } | undefined;
+      const scope = limit.scope as
+        { model?: { display_name?: unknown }; surface?: { display_name?: unknown } } | undefined;
       const name = str(scope?.model?.display_name) ?? str(scope?.surface?.display_name);
       if (!name || windows.some((window) => window.label === `Weekly · ${name}`)) continue;
       windows.push({
@@ -474,7 +612,9 @@ function parseJsonObject(text: string): Record<string, unknown> | null {
   if (start < 0) return null;
   try {
     const value = JSON.parse(text.slice(start)) as unknown;
-    return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
   } catch {
     return null;
   }

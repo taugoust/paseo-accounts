@@ -17,7 +17,13 @@ describe("OpenCode Go accounts", () => {
     root = mkdtempSync(join(tmpdir(), "paseo-accounts-opencode-"));
     process.env.XDG_DATA_HOME = join(root, "data");
     mkdirSync(join(root, "data", "opencode"), { recursive: true });
-    writeFileSync(join(root, "data", "opencode", "auth.json"), JSON.stringify({ "opencode-go": { type: "api", key: "main" }, other: { type: "api", key: "x" } }));
+    writeFileSync(
+      join(root, "data", "opencode", "auth.json"),
+      JSON.stringify({
+        "opencode-go": { type: "api", key: "main" },
+        other: { type: "api", key: "x" },
+      }),
+    );
     const home = join(root, "home");
     const adapter = new OpenCodeAdapter();
     await adapter.prepareHome(home);
@@ -29,7 +35,10 @@ describe("OpenCode Go accounts", () => {
     expect(statSync(join(home, "auth.json")).mode & 0o777).toBe(0o600);
 
     const env = await adapter.env(home);
-    expect(JSON.parse(env.OPENCODE_AUTH_CONTENT!)).toEqual({ "opencode-go": { type: "api", key: "second" }, other: { type: "api", key: "x" } });
+    expect(JSON.parse(env.OPENCODE_AUTH_CONTENT!)).toEqual({
+      "opencode-go": { type: "api", key: "second" },
+      other: { type: "api", key: "x" },
+    });
     expect(await adapter.env(null)).toEqual({ OPENCODE_AUTH_CONTENT: null });
 
     const [main, added] = [await adapter.identity(null), await adapter.identity(home)];

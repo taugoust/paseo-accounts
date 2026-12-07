@@ -58,7 +58,10 @@ describe("Claude sign-in process cleanup", () => {
     child.stderr.write(Buffer.alloc(2 * 1024 * 1024, "x"));
     child.stderr.write("\nLogin failed: rejected by provider\n");
     child.emit("close", 1);
-    await expect(login.finished).resolves.toEqual({ ok: false, message: "Sign-in failed: rejected by provider" });
+    await expect(login.finished).resolves.toEqual({
+      ok: false,
+      message: "Sign-in failed: rejected by provider",
+    });
   });
 
   it("keeps a character split across two writes whole", async () => {
@@ -70,6 +73,9 @@ describe("Claude sign-in process cleanup", () => {
     child.stderr.write(failure.subarray(0, cut));
     child.stderr.write(failure.subarray(cut));
     child.emit("close", 1);
-    await expect(login.finished).resolves.toEqual({ ok: false, message: "Sign-in failed: no account for zoë@example.com" });
+    await expect(login.finished).resolves.toEqual({
+      ok: false,
+      message: "Sign-in failed: no account for zoë@example.com",
+    });
   });
 });

@@ -19,11 +19,14 @@ export async function providerCommand(provider: Family): Promise<Command> {
     const value: Record<string, Command> = {};
     try {
       const config = (await readJson(join(paseoHome(), "config.json"))) as
-        | { agents?: { providers?: Record<string, { command?: unknown }> } }
-        | undefined;
+        { agents?: { providers?: Record<string, { command?: unknown }> } } | undefined;
       for (const id of FAMILIES) {
         const command = config?.agents?.providers?.[id]?.command;
-        if (Array.isArray(command) && typeof command[0] === "string" && command.every((part) => typeof part === "string")) {
+        if (
+          Array.isArray(command) &&
+          typeof command[0] === "string" &&
+          command.every((part) => typeof part === "string")
+        ) {
           value[id] = { command: command[0], prefix: command.slice(1) as string[] };
         }
       }
@@ -56,7 +59,10 @@ export function browserCaptureScript(): Promise<string | null> {
       await chmod(path, 0o700);
       return path;
     } catch (error) {
-      console.warn("[paseo-accounts] could not create the browser shim", error instanceof Error ? error.message : error);
+      console.warn(
+        "[paseo-accounts] could not create the browser shim",
+        error instanceof Error ? error.message : error,
+      );
       return null;
     }
   })();
@@ -81,7 +87,10 @@ export function quietBrowserDir(): Promise<string | null> {
       }
       return directory;
     } catch (error) {
-      console.warn("[paseo-accounts] could not create the quiet browser folder", error instanceof Error ? error.message : error);
+      console.warn(
+        "[paseo-accounts] could not create the quiet browser folder",
+        error instanceof Error ? error.message : error,
+      );
       return null;
     }
   })();

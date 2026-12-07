@@ -2,7 +2,15 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { LoginMethod } from "../shared/model";
-import { ProgressEmitter, type EnvPatch, type FamilyAdapter, type Identity, type LoginHandle, type RedeemReply, type UsageRead } from "./adapter";
+import {
+  ProgressEmitter,
+  type EnvPatch,
+  type FamilyAdapter,
+  type Identity,
+  type LoginHandle,
+  type RedeemReply,
+  type UsageRead,
+} from "./adapter";
 import { providerCommand } from "./binaries";
 import { writeJsonAtomic } from "./json-file";
 import { detectApiStyleLimit, detectKimiSignOut } from "./limits";
@@ -53,7 +61,10 @@ export class OpenCodeAdapter implements FamilyAdapter {
     const { command, prefix } = await providerCommand("opencode");
     const result = await run(command, [...prefix, "--version"], { timeoutMs: 30_000 });
     if (result.code === 0) return { ok: true, detail: null };
-    return { ok: false, detail: (result.stderr || result.stdout).trim().split("\n")[0] || `${command} not found` };
+    return {
+      ok: false,
+      detail: (result.stderr || result.stdout).trim().split("\n")[0] || `${command} not found`,
+    };
   }
 
   async prepareHome(home: string): Promise<void> {
@@ -62,13 +73,26 @@ export class OpenCodeAdapter implements FamilyAdapter {
 
   async identity(home: string | null): Promise<Identity> {
     const key = goKey(await readAuth(home ? homeAuthPath(home) : mainAuthPath()));
-    if (!key) return { signedIn: false, email: null, plan: null, organization: null, identity: null };
+    if (!key)
+      return { signedIn: false, email: null, plan: null, organization: null, identity: null };
     const fingerprint = createHash("sha256").update(key).digest("hex").slice(0, 16);
-    return { signedIn: true, email: null, plan: "Go", organization: null, identity: `opencode|${fingerprint}` };
+    return {
+      signedIn: true,
+      email: null,
+      plan: "Go",
+      organization: null,
+      identity: `opencode|${fingerprint}`,
+    };
   }
 
   async usage(): Promise<UsageRead> {
-    return { fetchedAt: new Date().toISOString(), windows: [], error: "OpenCode Go doesn't report usage to other apps.", cached: false, resets: null };
+    return {
+      fetchedAt: new Date().toISOString(),
+      windows: [],
+      error: "OpenCode Go doesn't report usage to other apps.",
+      cached: false,
+      resets: null,
+    };
   }
 
   async redeemReset(): Promise<RedeemReply> {
@@ -76,7 +100,8 @@ export class OpenCodeAdapter implements FamilyAdapter {
   }
 
   async login(home: string | null, _method: LoginMethod): Promise<LoginHandle> {
-    if (!home) throw new Error("Sign your OpenCode CLI login in with `opencode auth login` in a terminal.");
+    if (!home)
+      throw new Error("Sign your OpenCode CLI login in with `opencode auth login` in a terminal.");
     return new OpenCodeLogin(home);
   }
 

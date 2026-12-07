@@ -44,12 +44,25 @@ afterEach(async () => {
 });
 
 function account(id: string, label: string, kind: "main" | "managed") {
-  return { id, family: "claude" as const, label, kind, home: kind === "main" ? null : join(tmpdir(), id), createdAt: "2026-09-23T00:00:00.000Z" };
+  return {
+    id,
+    family: "claude" as const,
+    label,
+    kind,
+    home: kind === "main" ? null : join(tmpdir(), id),
+    createdAt: "2026-09-23T00:00:00.000Z",
+  };
 }
 
 /** A Claude adapter whose every failed turn is a session limit resetting at `resetsAt`. */
 function claudeAdapter(hit: () => LimitHit): FamilyAdapter {
-  const reading = (): UsageRead => ({ fetchedAt: new Date().toISOString(), windows: [], error: null, cached: false, resets: null });
+  const reading = (): UsageRead => ({
+    fetchedAt: new Date().toISOString(),
+    windows: [],
+    error: null,
+    cached: false,
+    resets: null,
+  });
   return {
     family: "claude",
     portable: true,
@@ -64,17 +77,25 @@ function claudeAdapter(hit: () => LimitHit): FamilyAdapter {
       throw new Error("not in tests");
     },
     logout: async () => undefined,
-    detectLimit: (event: { outcome: { kind: string } }) => (event.outcome.kind === "failed" ? hit() : null),
+    detectLimit: (event: { outcome: { kind: string } }) =>
+      event.outcome.kind === "failed" ? hit() : null,
     detectSignOut: () => null,
   } as unknown as FamilyAdapter;
 }
 
 function fakePaseo() {
   const sent: string[] = [];
-  const notes: Array<{ from: string | null; to: string; outcome: string; detail: string | null }> = [];
+  const notes: Array<{ from: string | null; to: string; outcome: string; detail: string | null }> =
+    [];
   let entries: Array<{ turnId?: string; item: AgentTimelineItem }> = [];
   const refetch = vi.fn(async () => ({ entries }));
-  const agent = { id: AGENT, provider: "claude", status: "idle", archivedAt: null, lastUserMessageAt: "2026-09-23T07:00:00.000Z" };
+  const agent = {
+    id: AGENT,
+    provider: "claude",
+    status: "idle",
+    archivedAt: null,
+    lastUserMessageAt: "2026-09-23T07:00:00.000Z",
+  };
   const paseo = {
     config: { get: async () => ({ config: { providers: {} } }) },
     agents: {
@@ -83,8 +104,9 @@ function fakePaseo() {
         refresh: async () => ({ agent }),
         send: async (text: string) => void sent.push(text),
         timeline: {
-          append: async (item: { data: { from: string | null; to: string; outcome: string; detail: string | null } }) =>
-            void notes.push(item.data),
+          append: async (item: {
+            data: { from: string | null; to: string; outcome: string; detail: string | null };
+          }) => void notes.push(item.data),
           refetch,
         },
       }),
@@ -117,23 +139,48 @@ async function setUp(state: Partial<StoredState>, hit: () => LimitHit, options: 
   // Paseo asks for the new session's environment before it closes the old session, so the hook has
   // run by the time `paseo agent reload` returns, even when the reload then failed.
   const reopenedSession = () =>
-    service.onSessionOpen({ agentId: AGENT, provider: "claude", reason: "refresh", purpose: "interactive", env: {} } as never, context);
+    service.onSessionOpen(
+      {
+        agentId: AGENT,
+        provider: "claude",
+        reason: "refresh",
+        purpose: "interactive",
+        env: {},
+      } as never,
+      context,
+    );
   const reopener = {
     locate: async () => "/usr/local/bin/paseo",
     reopen: async (id: string) => {
       reopened.push(id);
       await reopenedSession();
       if (options.reload === "fails") {
-        return { ok: false as const, error: "Timed out closing previous session during refresh", timedOut: false };
+        return {
+          ok: false as const,
+          error: "Timed out closing previous session during refresh",
+          timedOut: false,
+        };
       }
-      if (options.reload === "times out") return { ok: false as const, error: "Command failed: paseo agent reload", timedOut: true };
+      if (options.reload === "times out")
+        return { ok: false as const, error: "Command failed: paseo agent reload", timedOut: true };
       return { ok: true as const };
     },
   };
   const families = { resolve: async () => ({ claude: "claude" as const }) };
-  const claude = { ...claudeAdapter(hit), ...(options.detectLimit ? { detectLimit: options.detectLimit } : {}) };
+  const claude = {
+    ...claudeAdapter(hit),
+    ...(options.detectLimit ? { detectLimit: options.detectLimit } : {}),
+  };
   const service = new Service(
-    { claude, codex: claudeAdapter(hit), kimi: claudeAdapter(hit), opencode: claudeAdapter(hit), pi: claudeAdapter(hit), copilot: claudeAdapter(hit), omp: claudeAdapter(hit) },
+    {
+      claude,
+      codex: claudeAdapter(hit),
+      kimi: claudeAdapter(hit),
+      opencode: claudeAdapter(hit),
+      pi: claudeAdapter(hit),
+      copilot: claudeAdapter(hit),
+      omp: claudeAdapter(hit),
+    },
     store,
     families as unknown as FamilyResolver,
     reopener as unknown as Reopener,
@@ -251,8 +298,7 @@ describe("failover", () => {
   });
 
   it("ignores limit notices belonging to another turn", async () => {
-    const { service, reopened, paseo, setTimeline, refetch } =
-      await setUpRealTimelineDetector();
+    const { service, reopened, paseo, setTimeline, refetch } = await setUpRealTimelineDetector();
     setTimeline([
       { turnId: "older", item: { type: "assistant_message", text: "You've hit your limit" } },
     ]);
@@ -335,7 +381,9 @@ describe("failover", () => {
       {
         accounts: [account(MAIN, "marketing", "main"), account(HELLO, "hello", "managed")] as never,
         defaults: { claude: MAIN, codex: null },
-        sessions: { [AGENT]: { accountId: MAIN, family: "claude", openedAt: "2026-09-23T07:00:00.000Z" } },
+        sessions: {
+          [AGENT]: { accountId: MAIN, family: "claude", openedAt: "2026-09-23T07:00:00.000Z" },
+        },
       },
       () => ({ kind: "window", resetsAt: inFuture(), message: "You've hit your weekly limit" }),
       { reload: "times out" },
@@ -364,7 +412,10 @@ describe("forking to the other provider", () => {
     const store = new StateStore(join(root, "state.json"));
     await store.update((draft) =>
       Object.assign(draft, {
-        accounts: [account(MAIN, "marketing", "main"), { ...account(CODEX_MAIN, "hello", "main"), family: "codex" }],
+        accounts: [
+          account(MAIN, "marketing", "main"),
+          { ...account(CODEX_MAIN, "hello", "main"), family: "codex" },
+        ],
         defaults: { claude: MAIN, codex: CODEX_MAIN },
       }),
     );
@@ -381,38 +432,80 @@ describe("forking to the other provider", () => {
       labels: {},
     };
     const agents: Array<Record<string, unknown>> = [source];
-    const created: Array<{ agentId: string; config: { provider: string; modeId?: string }; title: string; prompt: string; labels: Record<string, string> }> = [];
-    const notes: Array<{ to: string; outcome: string; toFamily: string | null; detail: string | null; continuedIn: { agentId: string } | null }> = [];
+    const created: Array<{
+      agentId: string;
+      config: { provider: string; modeId?: string };
+      title: string;
+      prompt: string;
+      labels: Record<string, string>;
+    }> = [];
+    const notes: Array<{
+      to: string;
+      outcome: string;
+      toFamily: string | null;
+      detail: string | null;
+      continuedIn: { agentId: string } | null;
+    }> = [];
     const paseo = {
       config: { get: async () => ({ config: { providers: {} } }) },
       providers: {
-        listAvailable: async () => ({ providers: [{ provider: "claude", available: true }, { provider: "codex", available: true }] }),
+        listAvailable: async () => ({
+          providers: [
+            { provider: "claude", available: true },
+            { provider: "codex", available: true },
+          ],
+        }),
         listModes: async (provider: string) => ({ modes: MODES[provider] }),
-        listModels: async (provider: string) => ({ models: [{ id: provider === "codex" ? "gpt-5.6-sol" : "claude-opus-5-5", isDefault: true }] }),
+        listModels: async (provider: string) => ({
+          models: [
+            { id: provider === "codex" ? "gpt-5.6-sol" : "claude-opus-5-5", isDefault: true },
+          ],
+        }),
       },
       workspaces: {
         ref: () => ({
           agents: {
             create: async (request: (typeof created)[number]) => {
               created.push(request);
-              agents.push({ id: request.agentId, provider: "codex", status: "running", title: request.title, archivedAt: null, labels: request.labels });
+              agents.push({
+                id: request.agentId,
+                provider: "codex",
+                status: "running",
+                title: request.title,
+                archivedAt: null,
+                labels: request.labels,
+              });
             },
           },
         }),
       },
       agents: {
-        list: async () => ({ entries: agents.map((agent) => ({ agent })), pageInfo: { hasMore: false, nextCursor: null } }),
+        list: async () => ({
+          entries: agents.map((agent) => ({ agent })),
+          pageInfo: { hasMore: false, nextCursor: null },
+        }),
         ref: () => ({
           refresh: async () => ({ agent: source }),
           send: async () => undefined,
-          timeline: { append: async (item: { data: (typeof notes)[number] }) => void notes.push(item.data), refetch: async () => ({ entries: [] }) },
+          timeline: {
+            append: async (item: { data: (typeof notes)[number] }) => void notes.push(item.data),
+            refetch: async () => ({ entries: [] }),
+          },
         }),
       },
     };
     const service = new Service(
       {
-        claude: claudeAdapter(() => ({ kind: "window", resetsAt: inFuture(), message: "You've hit your session limit" })),
-        codex: { ...claudeAdapter(() => ({ kind: "window", resetsAt: null, message: "" })), family: "codex", portable: false } as FamilyAdapter,
+        claude: claudeAdapter(() => ({
+          kind: "window",
+          resetsAt: inFuture(),
+          message: "You've hit your session limit",
+        })),
+        codex: {
+          ...claudeAdapter(() => ({ kind: "window", resetsAt: null, message: "" })),
+          family: "codex",
+          portable: false,
+        } as FamilyAdapter,
         kimi: claudeAdapter(() => ({ kind: "window", resetsAt: null, message: "" })),
         opencode: claudeAdapter(() => ({ kind: "window", resetsAt: null, message: "" })),
         pi: claudeAdapter(() => ({ kind: "window", resetsAt: null, message: "" })),
@@ -420,8 +513,13 @@ describe("forking to the other provider", () => {
         omp: claudeAdapter(() => ({ kind: "window", resetsAt: null, message: "" })),
       },
       store,
-      { resolve: async () => ({ claude: "claude" as const, codex: "codex" as const }) } as unknown as FamilyResolver,
-      { locate: async () => "/usr/local/bin/paseo", reopen: async () => ({ ok: true as const }) } as unknown as Reopener,
+      {
+        resolve: async () => ({ claude: "claude" as const, codex: "codex" as const }),
+      } as unknown as FamilyResolver,
+      {
+        locate: async () => "/usr/local/bin/paseo",
+        reopen: async () => ({ ok: true as const }),
+      } as unknown as Reopener,
     );
     service.setPreferences(preferences.schema.parse({ autoSwitch: true, forkOtherProvider: true }));
     const context = { paseo } as never;
@@ -445,9 +543,19 @@ describe("forking to the other provider", () => {
     expect(fork?.config).toEqual({ provider: "codex/gpt-5.6-sol", modeId: "full-access" });
     expect(fork?.title).toBe("Fix the build (continued on ChatGPT)");
     expect(fork?.labels).toEqual({ "paseo-accounts.continued-from": AGENT });
-    expect(fork?.prompt).toMatch(/earlier Claude Code session that stopped because every Claude account reached its usage limit/);
-    expect((await store.read()).bindings[fork?.agentId ?? ""]).toMatchObject({ accountId: CODEX_MAIN, source: "thread" });
-    expect(notes.at(-1)).toMatchObject({ outcome: "continued", toFamily: "codex", to: "hello", continuedIn: { agentId: fork?.agentId } });
+    expect(fork?.prompt).toMatch(
+      /earlier Claude Code session that stopped because every Claude account reached its usage limit/,
+    );
+    expect((await store.read()).bindings[fork?.agentId ?? ""]).toMatchObject({
+      accountId: CODEX_MAIN,
+      source: "thread",
+    });
+    expect(notes.at(-1)).toMatchObject({
+      outcome: "continued",
+      toFamily: "codex",
+      to: "hello",
+      continuedIn: { agentId: fork?.agentId },
+    });
   });
 
   it("points at the earlier fork instead of starting another", async () => {
@@ -455,7 +563,10 @@ describe("forking to the other provider", () => {
     await limitTurn();
     await limitTurn();
     expect(created).toHaveLength(1);
-    expect(notes.at(-1)).toMatchObject({ outcome: "continued", continuedIn: { agentId: created[0]?.agentId } });
+    expect(notes.at(-1)).toMatchObject({
+      outcome: "continued",
+      continuedIn: { agentId: created[0]?.agentId },
+    });
   });
 
   it("won't fork into a mode more permissive than the original's", async () => {
@@ -473,13 +584,18 @@ describe("signing out the CLI login", () => {
       {
         accounts: [account(MAIN, "marketing", "main"), account(HELLO, "hello", "managed")] as never,
         defaults: { claude: HELLO, codex: null },
-        sessions: { [AGENT]: { accountId: MAIN, family: "claude", openedAt: new Date().toISOString() } },
+        sessions: {
+          [AGENT]: { accountId: MAIN, family: "claude", openedAt: new Date().toISOString() },
+        },
       },
       () => ({ kind: "window", resetsAt: inFuture(), message: "" }),
     );
     const internal = service as unknown as { adapters: Record<string, FamilyAdapter> };
     const homes: Array<string | null> = [];
-    internal.adapters.claude = { ...internal.adapters.claude, logout: async (home: string | null) => void homes.push(home) } as FamilyAdapter;
+    internal.adapters.claude = {
+      ...internal.adapters.claude,
+      logout: async (home: string | null) => void homes.push(home),
+    } as FamilyAdapter;
     const paseo = fakePaseo().paseo as never;
 
     expect(await service.remove(paseo, MAIN)).toBe(1);
@@ -495,13 +611,18 @@ describe("signing out the CLI login", () => {
       {
         accounts: [account(MAIN, "marketing", "main"), account(HELLO, "hello", "managed")] as never,
         defaults: { claude: MAIN, codex: null },
-        sessions: { [AGENT]: { accountId: HELLO, family: "claude", openedAt: new Date().toISOString() } },
+        sessions: {
+          [AGENT]: { accountId: HELLO, family: "claude", openedAt: new Date().toISOString() },
+        },
       },
       () => ({ kind: "window", resetsAt: inFuture(), message: "" }),
     );
     const internal = service as unknown as { adapters: Record<string, FamilyAdapter> };
     const homes: Array<string | null> = [];
-    internal.adapters.claude = { ...internal.adapters.claude, logout: async (home: string | null) => void homes.push(home) } as FamilyAdapter;
+    internal.adapters.claude = {
+      ...internal.adapters.claude,
+      logout: async (home: string | null) => void homes.push(home),
+    } as FamilyAdapter;
     const paseo = fakePaseo().paseo as never;
     const home = (await store.read()).accounts.find((entry) => entry.id === HELLO)?.home ?? null;
 
@@ -521,7 +642,9 @@ describe("disabling an account", () => {
         accounts: [account(MAIN, "marketing", "main"), account(HELLO, "hello", "managed")] as never,
         defaults: { claude: MAIN, codex: null },
         bindings: { [AGENT]: { accountId: HELLO, source: "user", at: new Date().toISOString() } },
-        sessions: { [AGENT]: { accountId: HELLO, family: "claude", openedAt: new Date().toISOString() } },
+        sessions: {
+          [AGENT]: { accountId: HELLO, family: "claude", openedAt: new Date().toISOString() },
+        },
       },
       () => ({ kind: "window", resetsAt: inFuture(), message: "" }),
     );
@@ -533,7 +656,9 @@ describe("disabling an account", () => {
     expect(state.sessions[AGENT]?.accountId).toBe(MAIN);
     expect(state.bindings[AGENT]?.accountId).toBe(HELLO); // kept for when it's enabled again
 
-    await expect(service.setAccountEnabled(paseo, MAIN, false)).rejects.toThrow(/only Claude account in use/);
+    await expect(service.setAccountEnabled(paseo, MAIN, false)).rejects.toThrow(
+      /only Claude account in use/,
+    );
 
     const on = await service.setAccountEnabled(paseo, HELLO, true);
     expect(on.reopened).toEqual([AGENT]);
@@ -563,23 +688,36 @@ describe("switching early", () => {
   const state = {
     accounts: [account(MAIN, "marketing", "main"), account(HELLO, "hello", "managed")] as never,
     defaults: { claude: MAIN },
-    sessions: { [AGENT]: { accountId: MAIN, family: "claude" as const, openedAt: new Date().toISOString() } },
+    sessions: {
+      [AGENT]: { accountId: MAIN, family: "claude" as const, openedAt: new Date().toISOString() },
+    },
   };
 
   it("moves an agent off a nearly full account after its turn, without a continue message", async () => {
-    const { service, store, reopened, sent, notes, paseo } = await setUp(state, () => ({ kind: "window", resetsAt: null, message: "" }));
+    const { service, store, reopened, sent, notes, paseo } = await setUp(state, () => ({
+      kind: "window",
+      resetsAt: null,
+      message: "",
+    }));
     const internal = service as unknown as { usage: Map<string, unknown> };
     internal.usage.set(MAIN, usage(94));
     internal.usage.set(HELLO, usage(20));
     await completedTurn(service, paseo);
-    expect((await store.read()).bindings[AGENT]).toMatchObject({ accountId: HELLO, source: "auto" });
+    expect((await store.read()).bindings[AGENT]).toMatchObject({
+      accountId: HELLO,
+      source: "auto",
+    });
     expect(reopened).toEqual([AGENT]);
     expect(sent).toHaveLength(0);
     expect(notes.at(-1)).toMatchObject({ from: "marketing", to: "hello", outcome: "switched" });
   });
 
   it("stays put below the line, or when every other account is nearly full too", async () => {
-    const { service, reopened, paseo } = await setUp(state, () => ({ kind: "window", resetsAt: null, message: "" }));
+    const { service, reopened, paseo } = await setUp(state, () => ({
+      kind: "window",
+      resetsAt: null,
+      message: "",
+    }));
     const internal = service as unknown as { usage: Map<string, unknown> };
     internal.usage.set(MAIN, usage(80));
     internal.usage.set(HELLO, usage(10));
@@ -591,8 +729,17 @@ describe("switching early", () => {
   });
 
   it("leaves an agent the user put on that account", async () => {
-    const pinned = { ...state, bindings: { [AGENT]: { accountId: MAIN, source: "user" as const, at: new Date().toISOString() } } };
-    const { service, reopened, paseo } = await setUp(pinned, () => ({ kind: "window", resetsAt: null, message: "" }));
+    const pinned = {
+      ...state,
+      bindings: {
+        [AGENT]: { accountId: MAIN, source: "user" as const, at: new Date().toISOString() },
+      },
+    };
+    const { service, reopened, paseo } = await setUp(pinned, () => ({
+      kind: "window",
+      resetsAt: null,
+      message: "",
+    }));
     const internal = service as unknown as { usage: Map<string, unknown> };
     internal.usage.set(MAIN, usage(99));
     internal.usage.set(HELLO, usage(5));
@@ -630,14 +777,24 @@ describe("forking further down the provider order", () => {
     glm: "glm-4.6",
   };
 
-  async function setUpFallback(limited: { codex?: boolean; kimi?: boolean; pi?: boolean }, extras = true) {
-    const out = { limitedUntil: new Date(Date.now() + 3_600_000).toISOString(), limitKind: "window" };
+  async function setUpFallback(
+    limited: { codex?: boolean; kimi?: boolean; pi?: boolean },
+    extras = true,
+  ) {
+    const out = {
+      limitedUntil: new Date(Date.now() + 3_600_000).toISOString(),
+      limitKind: "window",
+    };
     const store = new StateStore(join(root, "state.json"));
     await store.update((draft) =>
       Object.assign(draft, {
         accounts: [
           account(MAIN, "marketing", "main"),
-          { ...account(CODEX_MAIN, "chatgpt", "main"), family: "codex", ...(limited.codex ? out : {}) },
+          {
+            ...account(CODEX_MAIN, "chatgpt", "main"),
+            family: "codex",
+            ...(limited.codex ? out : {}),
+          },
           { ...account(KIMI_MAIN, "kimi", "main"), family: "kimi", ...(limited.kimi ? out : {}) },
           { ...account(PI_MAIN, "pi", "main"), family: "pi", ...(limited.pi ? out : {}) },
         ],
@@ -657,45 +814,80 @@ describe("forking further down the provider order", () => {
       labels: {},
     };
     const agents: Array<Record<string, unknown>> = [source];
-    const created: Array<{ agentId: string; config: { provider: string; modeId?: string }; title: string; prompt: string; labels: Record<string, string> }> = [];
-    const notes: Array<{ to: string; outcome: string; toFamily: string | null; detail: string | null; continuedIn: { agentId: string } | null }> = [];
+    const created: Array<{
+      agentId: string;
+      config: { provider: string; modeId?: string };
+      title: string;
+      prompt: string;
+      labels: Record<string, string>;
+    }> = [];
+    const notes: Array<{
+      to: string;
+      outcome: string;
+      toFamily: string | null;
+      detail: string | null;
+      continuedIn: { agentId: string } | null;
+    }> = [];
     const paseo = {
       config: { get: async () => ({ config: { providers: {} } }) },
       providers: {
         listAvailable: async () => ({
-          providers: (extras ? ["claude", "codex", "kimi", "pi", "glm"] : ["claude", "codex", "kimi", "pi"]).map((provider) => ({
+          providers: (extras
+            ? ["claude", "codex", "kimi", "pi", "glm"]
+            : ["claude", "codex", "kimi", "pi"]
+          ).map((provider) => ({
             provider,
             available: true,
           })),
         }),
         snapshot: async () => ({ entries: [{ provider: "glm", label: "GLM" }] }),
         listModes: async (provider: string) => ({ modes: MODES[provider] }),
-        listModels: async (provider: string) => ({ models: [{ id: MODELS[provider], isDefault: true }] }),
+        listModels: async (provider: string) => ({
+          models: [{ id: MODELS[provider], isDefault: true }],
+        }),
       },
       workspaces: {
         ref: () => ({
           agents: {
             create: async (request: (typeof created)[number]) => {
               created.push(request);
-              agents.push({ id: request.agentId, provider: request.config.provider.split("/")[0], status: "running", title: request.title, archivedAt: null, labels: request.labels });
+              agents.push({
+                id: request.agentId,
+                provider: request.config.provider.split("/")[0],
+                status: "running",
+                title: request.title,
+                archivedAt: null,
+                labels: request.labels,
+              });
             },
           },
         }),
       },
       agents: {
-        list: async () => ({ entries: agents.map((agent) => ({ agent })), pageInfo: { hasMore: false, nextCursor: null } }),
+        list: async () => ({
+          entries: agents.map((agent) => ({ agent })),
+          pageInfo: { hasMore: false, nextCursor: null },
+        }),
         ref: () => ({
           refresh: async () => ({ agent: source }),
           send: async () => undefined,
-          timeline: { append: async (item: { data: (typeof notes)[number] }) => void notes.push(item.data), refetch: async () => ({ entries: [] }) },
+          timeline: {
+            append: async (item: { data: (typeof notes)[number] }) => void notes.push(item.data),
+            refetch: async () => ({ entries: [] }),
+          },
         }),
       },
     };
-    const adapter = (family: string, hit: () => LimitHit) => ({ ...claudeAdapter(hit), family }) as unknown as FamilyAdapter;
+    const adapter = (family: string, hit: () => LimitHit) =>
+      ({ ...claudeAdapter(hit), family }) as unknown as FamilyAdapter;
     const room = () => ({ kind: "window", resetsAt: null, message: "" }) as LimitHit;
     const service = new Service(
       {
-        claude: claudeAdapter(() => ({ kind: "window", resetsAt: inFuture(), message: "You've hit your session limit" })),
+        claude: claudeAdapter(() => ({
+          kind: "window",
+          resetsAt: inFuture(),
+          message: "You've hit your session limit",
+        })),
         codex: adapter("codex", room),
         kimi: adapter("kimi", room),
         opencode: adapter("opencode", room),
@@ -704,8 +896,13 @@ describe("forking further down the provider order", () => {
         omp: adapter("omp", room),
       },
       store,
-      { resolve: async () => ({ claude: "claude", codex: "codex", kimi: "kimi", pi: "pi" }) } as unknown as FamilyResolver,
-      { locate: async () => "/usr/local/bin/paseo", reopen: async () => ({ ok: true as const }) } as unknown as Reopener,
+      {
+        resolve: async () => ({ claude: "claude", codex: "codex", kimi: "kimi", pi: "pi" }),
+      } as unknown as FamilyResolver,
+      {
+        locate: async () => "/usr/local/bin/paseo",
+        reopen: async () => ({ ok: true as const }),
+      } as unknown as Reopener,
     );
     service.setPreferences(preferences.schema.parse({ autoSwitch: true, forkOtherProvider: true }));
     const limitTurn = () =>
@@ -727,8 +924,14 @@ describe("forking further down the provider order", () => {
     const fork = created[0];
     expect(fork?.config).toEqual({ provider: "kimi/kimi-k2-thinking", modeId: "yolo" });
     expect(fork?.title).toBe("Fix the build (continued on Kimi)");
-    expect((await store.read()).bindings[fork?.agentId ?? ""]).toMatchObject({ accountId: KIMI_MAIN });
-    expect(notes.at(-1)).toMatchObject({ outcome: "continued", toFamily: "kimi", continuedIn: { agentId: fork?.agentId } });
+    expect((await store.read()).bindings[fork?.agentId ?? ""]).toMatchObject({
+      accountId: KIMI_MAIN,
+    });
+    expect(notes.at(-1)).toMatchObject({
+      outcome: "continued",
+      toFamily: "kimi",
+      continuedIn: { agentId: fork?.agentId },
+    });
   });
 
   it("doesn't fork to Pi, whose accounts Pi manages itself", async () => {
@@ -739,7 +942,10 @@ describe("forking further down the provider order", () => {
   });
 
   it("keeps the agent when no provider has room, saying why for each", async () => {
-    const { created, notes, limitTurn } = await setUpFallback({ codex: true, kimi: true, pi: true }, false);
+    const { created, notes, limitTurn } = await setUpFallback(
+      { codex: true, kimi: true, pi: true },
+      false,
+    );
     await limitTurn();
     expect(created).toHaveLength(0);
     expect(notes.at(-1)?.outcome).toBe("stayed");
@@ -748,7 +954,11 @@ describe("forking further down the provider order", () => {
   });
 
   it("carries on with any other provider Paseo has, without an account", async () => {
-    const { store, created, notes, limitTurn } = await setUpFallback({ codex: true, kimi: true, pi: true });
+    const { store, created, notes, limitTurn } = await setUpFallback({
+      codex: true,
+      kimi: true,
+      pi: true,
+    });
     await limitTurn();
     expect(created).toHaveLength(1);
     const fork = created[0];
@@ -795,7 +1005,9 @@ describe("changing the default account", () => {
       resetsAt: inFuture(),
       message: "",
     }));
-    service.setPreferences(preferences.schema.parse({ autoSwitch: true, moveAgentsOnDefaultChange: false }));
+    service.setPreferences(
+      preferences.schema.parse({ autoSwitch: true, moveAgentsOnDefaultChange: false }),
+    );
     const paseo = fakePaseo().paseo as never;
 
     const summary = await service.setDefault(paseo, HELLO);
@@ -818,7 +1030,10 @@ describe("changing the default account", () => {
   async function setUpAgents(
     state: Partial<StoredState>,
     listed: Array<{ id: string; status: string; provider?: string; archived?: boolean }>,
-    options: { claude?: Partial<FamilyAdapter>; onList?: (service: Service, context: never) => void } = {},
+    options: {
+      claude?: Partial<FamilyAdapter>;
+      onList?: (service: Service, context: never) => void;
+    } = {},
   ) {
     const store = new StateStore(join(root, "state.json"));
     await store.update((draft) => Object.assign(draft, state));
@@ -835,7 +1050,10 @@ describe("changing the default account", () => {
       agents: {
         list: async () => {
           options.onList?.(service, context);
-          return { entries: agents.map((agent) => ({ agent })), pageInfo: { hasMore: false, nextCursor: null } };
+          return {
+            entries: agents.map((agent) => ({ agent })),
+            pageInfo: { hasMore: false, nextCursor: null },
+          };
         },
         ref: (id: string) => ({
           refresh: async () => ({ agent: agents.find((agent) => agent.id === id) }),
@@ -846,7 +1064,11 @@ describe("changing the default account", () => {
     };
     const context = { paseo } as never;
     const reopened: string[] = [];
-    const hit = (): LimitHit => ({ kind: "window", resetsAt: inFuture(), message: "You've hit your session limit" });
+    const hit = (): LimitHit => ({
+      kind: "window",
+      resetsAt: inFuture(),
+      message: "You've hit your session limit",
+    });
     const service: Service = new Service(
       {
         claude: { ...claudeAdapter(hit), ...options.claude },
@@ -858,13 +1080,18 @@ describe("changing the default account", () => {
         omp: claudeAdapter(hit),
       },
       store,
-      { resolve: async () => ({ claude: "claude" as const, codex: "codex" as const }) } as unknown as FamilyResolver,
+      {
+        resolve: async () => ({ claude: "claude" as const, codex: "codex" as const }),
+      } as unknown as FamilyResolver,
       {
         locate: async () => "/usr/local/bin/paseo",
         reopen: async (id: string) => {
           reopened.push(id);
           const provider = agents.find((agent) => agent.id === id)?.provider;
-          await service.onSessionOpen({ agentId: id, provider, reason: "refresh", purpose: "interactive", env: {} } as never, context);
+          await service.onSessionOpen(
+            { agentId: id, provider, reason: "refresh", purpose: "interactive", env: {} } as never,
+            context,
+          );
           return { ok: true as const };
         },
       } as unknown as Reopener,
@@ -876,7 +1103,11 @@ describe("changing the default account", () => {
   it("keeps each open agent that follows the default on the account it runs on, and nothing else", async () => {
     const { service, store, paseo, reopened } = await setUpAgents(
       {
-        accounts: [account(MAIN, "marketing", "main"), account(WORK, "work", "managed"), account(HELLO, "hello", "managed")] as never,
+        accounts: [
+          account(MAIN, "marketing", "main"),
+          account(WORK, "work", "managed"),
+          account(HELLO, "hello", "managed"),
+        ] as never,
         defaults: { claude: WORK, codex: null },
         bindings: { chosen: { accountId: MAIN, source: "user", at: openedAt } },
         sessions: {
@@ -912,8 +1143,14 @@ describe("changing the default account", () => {
     expect(bindings.chatgpt).toBeUndefined();
 
     // Kept agents read as pinned, so their account button offers "Follow default"; the rest follow it.
-    const routes = new Map((await service.view(paseo)).agents.map((route) => [route.agentId, route]));
-    expect(routes.get("idle")).toMatchObject({ accountId: WORK, pinned: true, pendingAccountId: null });
+    const routes = new Map(
+      (await service.view(paseo)).agents.map((route) => [route.agentId, route]),
+    );
+    expect(routes.get("idle")).toMatchObject({
+      accountId: WORK,
+      pinned: true,
+      pendingAccountId: null,
+    });
     expect(routes.get("closed")).toMatchObject({ accountId: HELLO, pinned: false });
     expect(routes.get("there")).toMatchObject({ accountId: HELLO, pinned: false });
   });
@@ -944,7 +1181,10 @@ describe("changing the default account", () => {
       );
       // Without automatic switching, changing the default is how a stuck agent gets out.
       service.setPreferences({ ...KEEP, autoSwitch: false });
-      expect(await service.setDefault(paseo, HELLO), why).toEqual({ ...NOTHING_MOVED, reopened: ["stuck"] });
+      expect(await service.setDefault(paseo, HELLO), why).toEqual({
+        ...NOTHING_MOVED,
+        reopened: ["stuck"],
+      });
       expect(reopened, why).toEqual(["stuck"]);
       const state = await store.read();
       expect(state.sessions.stuck?.accountId, why).toBe(HELLO);
@@ -954,14 +1194,22 @@ describe("changing the default account", () => {
   });
 
   it("changes nothing when the account is already the default", async () => {
-    const accounts = [account(MAIN, "marketing", "main"), account(WORK, "work", "managed")] as never;
+    const accounts = [
+      account(MAIN, "marketing", "main"),
+      account(WORK, "work", "managed"),
+    ] as never;
     const agents = [
       { id: "idle", status: "idle" },
       { id: "busy", status: "running" },
     ];
     for (const prefs of [KEEP, preferences.schema.parse({})]) {
       const { service, store, paseo, reopened } = await setUpAgents(
-        { accounts, defaults: { claude: WORK, codex: null }, bindings: {}, sessions: { idle: session(WORK), busy: session(WORK) } },
+        {
+          accounts,
+          defaults: { claude: WORK, codex: null },
+          bindings: {},
+          sessions: { idle: session(WORK), busy: session(WORK) },
+        },
         agents,
       );
       service.setPreferences(prefs);
@@ -972,7 +1220,12 @@ describe("changing the default account", () => {
 
     // Until another account is chosen, the CLI login is the default.
     const { service, store, paseo, reopened } = await setUpAgents(
-      { accounts, defaults: { claude: null, codex: null }, bindings: {}, sessions: { idle: session(MAIN), busy: session(MAIN) } },
+      {
+        accounts,
+        defaults: { claude: null, codex: null },
+        bindings: {},
+        sessions: { idle: session(MAIN), busy: session(MAIN) },
+      },
       agents,
     );
     expect(await service.setDefault(paseo, MAIN)).toEqual(NOTHING_MOVED);
@@ -988,7 +1241,11 @@ describe("changing the default account", () => {
     let preparing = false;
     const { service, store, paseo, context, reopened } = await setUpAgents(
       {
-        accounts: [account(MAIN, "marketing", "main"), account(WORK, "work", "managed"), account(HELLO, "hello", "managed")] as never,
+        accounts: [
+          account(MAIN, "marketing", "main"),
+          account(WORK, "work", "managed"),
+          account(HELLO, "hello", "managed"),
+        ] as never,
         defaults: { claude: WORK, codex: null },
       },
       [{ id: "starting", status: "initializing" }],
@@ -1004,12 +1261,27 @@ describe("changing the default account", () => {
     );
     // Routed by the old default, but it hasn't recorded where it opens yet.
     const opening = service.onSessionOpen(
-      { agentId: "starting", provider: "claude", reason: "create", purpose: "interactive", env: {} } as never,
+      {
+        agentId: "starting",
+        provider: "claude",
+        reason: "create",
+        purpose: "interactive",
+        env: {},
+      } as never,
       context,
     );
     await vi.waitFor(() => expect(preparing).toBe(true));
     // A history session opened for the same agent meanwhile mustn't hide the one still being routed.
-    await service.onSessionOpen({ agentId: "starting", provider: "claude", reason: "resume", purpose: "history", env: {} } as never, context);
+    await service.onSessionOpen(
+      {
+        agentId: "starting",
+        provider: "claude",
+        reason: "resume",
+        purpose: "history",
+        env: {},
+      } as never,
+      context,
+    );
     const changing = service.setDefault(paseo, HELLO);
     await vi.waitFor(async () => expect((await store.read()).defaults.claude).toBe(HELLO));
     release();
@@ -1029,7 +1301,11 @@ describe("changing the default account", () => {
     let reloading: Promise<unknown> | undefined;
     const { service, store, paseo, reopened } = await setUpAgents(
       {
-        accounts: [account(MAIN, "marketing", "main"), account(WORK, "work", "managed"), account(HELLO, "hello", "managed")] as never,
+        accounts: [
+          account(MAIN, "marketing", "main"),
+          account(WORK, "work", "managed"),
+          account(HELLO, "hello", "managed"),
+        ] as never,
         defaults: { claude: WORK, codex: null },
         bindings: {},
         sessions: { reloading: session(WORK) },
@@ -1043,7 +1319,13 @@ describe("changing the default account", () => {
         // Paseo reloads this one after the default changed, while the open agents are being listed.
         onList: (service, context) => {
           reloading ??= service.onSessionOpen(
-            { agentId: "reloading", provider: "claude", reason: "refresh", purpose: "interactive", env: {} } as never,
+            {
+              agentId: "reloading",
+              provider: "claude",
+              reason: "refresh",
+              purpose: "interactive",
+              env: {},
+            } as never,
             context,
           );
         },
@@ -1080,11 +1362,14 @@ describe("changing the default account", () => {
   });
 
   it("still moves a kept agent when its account hits a limit", async () => {
-    const { service, store, reopened, notes, limitTurn } = await setUp(stateWithLiveAgent(), () => ({
-      kind: "window",
-      resetsAt: inFuture(),
-      message: "You've hit your session limit",
-    }));
+    const { service, store, reopened, notes, limitTurn } = await setUp(
+      stateWithLiveAgent(),
+      () => ({
+        kind: "window",
+        resetsAt: inFuture(),
+        message: "You've hit your session limit",
+      }),
+    );
     service.setPreferences(KEEP);
     await service.setDefault(fakePaseo().paseo as never, HELLO);
     expect((await store.read()).bindings[AGENT]).toMatchObject({ accountId: MAIN, source: "auto" });
@@ -1098,7 +1383,11 @@ describe("changing the default account", () => {
   });
 
   it("moves a kept agent to the new default when asked to follow it", async () => {
-    const { service, store, reopened } = await setUp(stateWithLiveAgent(), () => ({ kind: "window", resetsAt: inFuture(), message: "" }));
+    const { service, store, reopened } = await setUp(stateWithLiveAgent(), () => ({
+      kind: "window",
+      resetsAt: inFuture(),
+      message: "",
+    }));
     service.setPreferences(KEEP);
     const paseo = fakePaseo().paseo as never;
     await service.setDefault(paseo, HELLO);
@@ -1112,10 +1401,16 @@ describe("changing the default account", () => {
   });
 
   it("pins ChatGPT threads as before, since they can't move either way", async () => {
-    const codex = (id: string, label: string, kind: "main" | "managed") => ({ ...account(id, label, kind), family: "codex" });
+    const codex = (id: string, label: string, kind: "main" | "managed") => ({
+      ...account(id, label, kind),
+      family: "codex",
+    });
     const { service, store, paseo, reopened } = await setUpAgents(
       {
-        accounts: [codex(CODEX_MAIN, "chatgpt", "main"), codex("codex-work", "work", "managed")] as never,
+        accounts: [
+          codex(CODEX_MAIN, "chatgpt", "main"),
+          codex("codex-work", "work", "managed"),
+        ] as never,
         defaults: { claude: null, codex: CODEX_MAIN },
         sessions: { thread: { accountId: CODEX_MAIN, family: "codex", openedAt } },
       },

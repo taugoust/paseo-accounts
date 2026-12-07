@@ -10,8 +10,12 @@ describe("canSignInWithBrowser", () => {
   });
 
   it("uses a code for daemons started over SSH", () => {
-    expect(canSignInWithBrowser({ SSH_CONNECTION: "192.0.2.10 51234 192.0.2.20 22" }, "darwin", nothing)).toBe(false);
-    expect(canSignInWithBrowser({ SSH_TTY: "/dev/pts/0", DISPLAY: ":0" }, "linux", nothing)).toBe(false);
+    expect(
+      canSignInWithBrowser({ SSH_CONNECTION: "192.0.2.10 51234 192.0.2.20 22" }, "darwin", nothing),
+    ).toBe(false);
+    expect(canSignInWithBrowser({ SSH_TTY: "/dev/pts/0", DISPLAY: ":0" }, "linux", nothing)).toBe(
+      false,
+    );
   });
 
   it("needs a display on Linux", () => {
@@ -21,7 +25,11 @@ describe("canSignInWithBrowser", () => {
   });
 
   it("uses a code inside containers", () => {
-    expect(canSignInWithBrowser({ DISPLAY: ":0" }, "linux", (path) => path === "/.dockerenv")).toBe(false);
-    expect(canSignInWithBrowser({ DISPLAY: ":0" }, "linux", (path) => path === "/run/.containerenv")).toBe(false);
+    expect(canSignInWithBrowser({ DISPLAY: ":0" }, "linux", (path) => path === "/.dockerenv")).toBe(
+      false,
+    );
+    expect(
+      canSignInWithBrowser({ DISPLAY: ":0" }, "linux", (path) => path === "/run/.containerenv"),
+    ).toBe(false);
   });
 });

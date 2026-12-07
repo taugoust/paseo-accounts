@@ -32,7 +32,12 @@ export function run(
         stdio: ["pipe", "pipe", "pipe"],
       });
     } catch (error) {
-      resolve({ code: null, stdout, stderr: error instanceof Error ? error.message : String(error), timedOut });
+      resolve({
+        code: null,
+        stdout,
+        stderr: error instanceof Error ? error.message : String(error),
+        timedOut,
+      });
       return;
     }
     const terminate = () => {
@@ -70,7 +75,8 @@ export function run(
       clearTimeout(killTimer);
       stdout += decoders.stdout.end();
       stderr += decoders.stderr.end();
-      if (outputExceeded) stderr = `Command output exceeded the 1 MiB limit.${stderr ? `\n${stderr}` : ""}`;
+      if (outputExceeded)
+        stderr = `Command output exceeded the 1 MiB limit.${stderr ? `\n${stderr}` : ""}`;
       resolve({ code: outputExceeded ? null : code, stdout, stderr, timedOut });
     });
     if (options.input !== undefined) child.stdin?.end(options.input);

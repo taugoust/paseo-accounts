@@ -70,7 +70,9 @@ export const StoredStateSchema = z.object({
 });
 export type StoredState = z.infer<typeof StoredStateSchema>;
 
-export const MAIN_ACCOUNT_ID = Object.fromEntries(FAMILIES.map((family) => [family, `${family}-main`])) as Record<Family, string>;
+export const MAIN_ACCOUNT_ID = Object.fromEntries(
+  FAMILIES.map((family) => [family, `${family}-main`]),
+) as Record<Family, string>;
 
 export function emptyState(): StoredState {
   return StoredStateSchema.parse({});
@@ -165,11 +167,16 @@ export class StateStore {
   private async backup(why: string): Promise<void> {
     const copy = `${this.path}.bad-${Date.now()}`;
     await copyFile(this.path, copy).catch(() => undefined);
-    console.error(`[paseo-accounts] state file was ${why}; kept a copy at ${copy} and continued with what was readable`);
+    console.error(
+      `[paseo-accounts] state file was ${why}; kept a copy at ${copy} and continued with what was readable`,
+    );
   }
 }
 
-export function findAccount(state: StoredState, accountId: string | null | undefined): StoredAccount | undefined {
+export function findAccount(
+  state: StoredState,
+  accountId: string | null | undefined,
+): StoredAccount | undefined {
   return accountId ? state.accounts.find((account) => account.id === accountId) : undefined;
 }
 

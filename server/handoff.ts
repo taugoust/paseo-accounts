@@ -20,7 +20,10 @@ function describeTool(item: Extract<AgentTimelineItem, { type: "tool_call" }>): 
   const failed = item.status === "failed" ? " (failed)" : "";
   switch (detail.type) {
     case "shell": {
-      const exit = detail.exitCode === undefined || detail.exitCode === null ? "" : ` → exit ${detail.exitCode}`;
+      const exit =
+        detail.exitCode === undefined || detail.exitCode === null
+          ? ""
+          : ` → exit ${detail.exitCode}`;
       return `[ran \`${clip(detail.command, 200)}\`${exit}]`;
     }
     case "read":
@@ -42,7 +45,10 @@ function describeTool(item: Extract<AgentTimelineItem, { type: "tool_call" }>): 
  * A readable account of what happened in a conversation, for a fresh agent to pick up from.
  * Keeps the opening request and the most recent history; drops reasoning and tool output.
  */
-export function buildTranscript(timeline: readonly AgentTimelineItem[], max = MAX_TRANSCRIPT): string {
+export function buildTranscript(
+  timeline: readonly AgentTimelineItem[],
+  max = MAX_TRANSCRIPT,
+): string {
   const lines: string[] = [];
   let firstUser: string | null = null;
   let todos: string | null = null;
@@ -59,7 +65,9 @@ export function buildTranscript(timeline: readonly AgentTimelineItem[], max = MA
         lines.push(describeTool(item));
         break;
       case "todo":
-        todos = item.items.map((task) => `- [${task.completed ? "x" : " "}] ${task.text}`).join("\n");
+        todos = item.items
+          .map((task) => `- [${task.completed ? "x" : " "}] ${task.text}`)
+          .join("\n");
         break;
       default:
         break;
@@ -136,7 +144,9 @@ export async function continueInNewAgent(options: {
 
   let timeline = options.timeline;
   if (!timeline) {
-    const page = await paseo.agents.ref(sourceAgentId).timeline.refetch({ direction: "tail", limit: 500 });
+    const page = await paseo.agents
+      .ref(sourceAgentId)
+      .timeline.refetch({ direction: "tail", limit: 500 });
     timeline = page.entries.map((entry) => entry.item);
   }
 

@@ -21,14 +21,23 @@ export default function contribute(client: PluginClientContext) {
       Component: (props) => <AccountsSidebarRow {...props} store={store} />,
     });
   } else {
-    client.addSidebarItem({ id: "accounts", title: "Accounts", icon: "Users", surface: "accounts" });
+    client.addSidebarItem({
+      id: "accounts",
+      title: "Accounts",
+      icon: "Users",
+      surface: "accounts",
+    });
   }
   client.addSettingsScreen({
     id: "preferences",
     title: "Account preferences",
     icon: "SlidersHorizontal",
     Component: (props) => (
-      <PreferencesScreen {...props} store={store} onOpenAccounts={() => client.openSurface("accounts")} />
+      <PreferencesScreen
+        {...props}
+        store={store}
+        onOpenAccounts={() => client.openSurface("accounts")}
+      />
     ),
   });
   client.addTimelineRenderer({

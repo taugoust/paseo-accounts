@@ -1,4 +1,15 @@
-import { lstat, mkdir, mkdtemp, readFile, readlink, realpath, rm, symlink, utimes, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readlink,
+  realpath,
+  rm,
+  symlink,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -28,7 +39,12 @@ async function isLinkTo(path: string, target: string): Promise<boolean> {
   return Boolean(entry?.isSymbolicLink()) && (await readlink(path)) === target;
 }
 
-async function sync(home: string, main: string, config: Record<string, unknown>, bump = 0): Promise<void> {
+async function sync(
+  home: string,
+  main: string,
+  config: Record<string, unknown>,
+  bump = 0,
+): Promise<void> {
   await writeFile(join(main, ".claude.json"), JSON.stringify(config));
   if (bump) {
     const at = new Date(Date.now() + bump);
@@ -92,7 +108,9 @@ describe("prepareClaudeHome", () => {
     const home = join(root, "homes", "claude-b");
     process.env.CLAUDE_CONFIG_DIR = main;
     await mkdir(main, { recursive: true });
-    await sync(home, main, { mcpServers: { docs: { command: "docs-mcp" }, old: { command: "old-mcp" } } });
+    await sync(home, main, {
+      mcpServers: { docs: { command: "docs-mcp" }, old: { command: "old-mcp" } },
+    });
 
     // The account signs in and adds a server of its own; Claude Code writes its identity here.
     const signedIn = JSON.parse(await readFile(join(home, ".claude.json"), "utf8"));
@@ -118,7 +136,10 @@ describe("prepareClaudeHome", () => {
       linear: { url: "https://mcp.linear.app" },
       mine: { command: "mine-mcp" },
     });
-    expect(synced.projects["/work"]).toEqual({ allowedTools: ["Bash(npm test)", "Bash(ls)"], hasTrustDialogAccepted: true });
+    expect(synced.projects["/work"]).toEqual({
+      allowedTools: ["Bash(npm test)", "Bash(ls)"],
+      hasTrustDialogAccepted: true,
+    });
     expect(await lstat(join(home, ".claude.json.lock")).catch(() => null)).toBeNull();
   });
 
@@ -141,15 +162,30 @@ describe("prepareCodexHome", () => {
     const home = join(root, "homes", "codex-a");
     process.env.CODEX_HOME = main;
     await mkdir(join(main, "skills"), { recursive: true });
-    for (const name of ["auth.json", "config.toml", "models_cache.json", "state_5.sqlite", "state_5.sqlite-wal", "..codex-global-state.json.tmp-1"]) {
+    for (const name of [
+      "auth.json",
+      "config.toml",
+      "models_cache.json",
+      "state_5.sqlite",
+      "state_5.sqlite-wal",
+      "..codex-global-state.json.tmp-1",
+    ]) {
       await writeFile(join(main, name), "");
     }
     await prepareCodexHome(home, true);
 
     expect(await isLinkTo(join(home, "config.toml"), join(main, "config.toml"))).toBe(true);
     expect(await isLinkTo(join(home, "sessions"), join(main, "sessions"))).toBe(true);
-    expect(await isLinkTo(join(home, "archived_sessions"), join(main, "archived_sessions"))).toBe(true);
-    for (const name of ["auth.json", "models_cache.json", "state_5.sqlite", "state_5.sqlite-wal", "..codex-global-state.json.tmp-1"]) {
+    expect(await isLinkTo(join(home, "archived_sessions"), join(main, "archived_sessions"))).toBe(
+      true,
+    );
+    for (const name of [
+      "auth.json",
+      "models_cache.json",
+      "state_5.sqlite",
+      "state_5.sqlite-wal",
+      "..codex-global-state.json.tmp-1",
+    ]) {
       expect(await lstat(join(home, name)).catch(() => null)).toBeNull();
     }
   });
@@ -184,7 +220,10 @@ describe("removeHome", () => {
 describe("mergeShared", () => {
   it("merges objects, unions lists and adopts true", () => {
     expect(mergeShared({ a: 1, mine: 2 }, { a: 3, b: 4 })).toEqual({ a: 3, b: 4, mine: 2 });
-    expect(mergeShared({ gone: 1, mine: 2 }, { a: 1 }, new Set(["gone", "a"]))).toEqual({ a: 1, mine: 2 });
+    expect(mergeShared({ gone: 1, mine: 2 }, { a: 1 }, new Set(["gone", "a"]))).toEqual({
+      a: 1,
+      mine: 2,
+    });
     expect(mergeShared(["x"], ["x", "y"])).toEqual(["x", "y"]);
     expect(mergeShared(false, true)).toBe(true);
     expect(mergeShared(true, false)).toBe(true);
