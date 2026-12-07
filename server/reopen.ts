@@ -7,6 +7,11 @@ type ReopenResult = { ok: true } | { ok: false; error: string; timedOut: false }
 export class Reopener {
   private paseo: PaseoApi | null = null;
 
+  constructor(
+    private readonly wait: (ms: number) => Promise<void> = (ms) =>
+      new Promise((resolve) => setTimeout(resolve, ms)),
+  ) {}
+
   attach(paseo: PaseoApi): void {
     this.paseo = paseo;
   }
@@ -15,8 +20,18 @@ export class Reopener {
     if (!this.paseo) {
       return { ok: false, error: "The Paseo plugin connection is not available.", timedOut: false };
     }
+    let result = await this.reload(agentId);
+    for (const delay of [3_000, 10_000]) {
+      if (result.ok || !/Timed out closing previous session/i.test(result.error)) break;
+      await this.wait(delay);
+      result = await this.reload(agentId);
+    }
+    return result;
+  }
+
+  private async reload(agentId: string): Promise<ReopenResult> {
     try {
-      const snapshot = await this.paseo.agents.ref(agentId).reload();
+      const snapshot = await this.paseo!.agents.ref(agentId).reload();
       return snapshot
         ? { ok: true }
         : { ok: false, error: "Paseo could not reload the agent.", timedOut: false };
