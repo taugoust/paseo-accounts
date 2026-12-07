@@ -54,7 +54,7 @@ async function legacy() {
     { claude: { portable: true } as FamilyAdapter } as never,
     store,
     { resolve: async () => ({ claude: "claude" }) } as unknown as FamilyResolver,
-    { reopen } as unknown as Reopener,
+    { attach: () => {}, reopen } as unknown as Reopener,
   );
   return { store, service, agent, paseo: paseo as never, refresh, reopen };
 }
