@@ -68,10 +68,14 @@ export function shortLabel(account: Pick<AccountView, "label">, max = 18): strin
  * The line under an account's name: its email, plus its organization when that adds something.
  * Claude names a personal organization after its owner ("…'s Organization"), which only repeats it.
  */
-export function accountSubtitle(account: Pick<AccountView, "email" | "organization">): string | null {
+export function accountSubtitle(
+  account: Pick<AccountView, "email" | "organization">,
+): string | null {
   const organization = account.organization?.trim() || null;
   const telling =
-    organization && organization.toLowerCase() !== account.email?.toLowerCase() && !/'s organi[sz]ation$/i.test(organization)
+    organization &&
+    organization.toLowerCase() !== account.email?.toLowerCase() &&
+    !/'s organi[sz]ation$/i.test(organization)
       ? organization
       : null;
   return [account.email, telling].filter(Boolean).join(" · ") || null;
@@ -118,7 +122,10 @@ export function roomTone(account: Pick<AccountView, "status" | "usage">): RoomTo
 }
 
 /** The reset that matters: when a limited account frees up, else when its fullest window refills. */
-export function nextRefill(account: Pick<AccountView, "status" | "usage" | "limitedUntil">, now: number = Date.now()): string | null {
+export function nextRefill(
+  account: Pick<AccountView, "status" | "usage" | "limitedUntil">,
+  now: number = Date.now(),
+): string | null {
   if (account.status === "limited") return formatResetIn(account.limitedUntil, now);
   const peak = account.usage ? peakUsage(account.usage.windows) : null;
   return peak ? formatResetIn(peak.resetsAt, now) : null;
@@ -141,12 +148,20 @@ export function formatWhen(at: string | null, now: number = Date.now()): string 
   if (!Number.isFinite(time)) return null;
   const date = new Date(time);
   if (time - now < 6 * 24 * 60 * 60_000) {
-    return date.toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+    return date.toLocaleString(undefined, {
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
   }
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 /** " (Seoul time)" when the viewer's clock differs from the host's, so a time says whose it is. */
-export function zoneNote(host: { name: string; offsetMinutes: number }, now: number = Date.now()): string {
+export function zoneNote(
+  host: { name: string; offsetMinutes: number },
+  now: number = Date.now(),
+): string {
   return -new Date(now).getTimezoneOffset() === host.offsetMinutes ? "" : ` (${host.name} time)`;
 }

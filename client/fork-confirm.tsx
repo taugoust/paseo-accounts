@@ -12,7 +12,13 @@ import { Button, useText } from "./ui";
  * that goes straight to work, so it's worth a second look; refusals (say, no mode as careful as this
  * agent's) show right here.
  */
-export function forkPopover(store: AccountsStore, agentId: string, from: Family, to: string, toLabel?: string): ComponentType<PluginButtonContentProps> {
+export function forkPopover(
+  store: AccountsStore,
+  agentId: string,
+  from: Family,
+  to: string,
+  toLabel?: string,
+): ComponentType<PluginButtonContentProps> {
   return function ForkPopover({ theme, close }: PluginButtonContentProps) {
     const toast = useToast();
     const text = useText(theme);
@@ -26,7 +32,10 @@ export function forkPopover(store: AccountsStore, agentId: string, from: Family,
       try {
         const fork = await store.rpc(forkAgent, { agentId, to });
         close();
-        toast.show(`Continuing on ${target} in “${fork.title}”`, { variant: "success", durationMs: 5_000 });
+        toast.show(`Continuing on ${target} in “${fork.title}”`, {
+          variant: "success",
+          durationMs: 5_000,
+        });
       } catch (failure) {
         setError(describe(failure));
         setBusy(false);
@@ -37,12 +46,21 @@ export function forkPopover(store: AccountsStore, agentId: string, from: Family,
       <View style={{ gap: 12, maxWidth: 360 }}>
         <Text style={text.heading}>Continue on {target}?</Text>
         <Text style={text.body}>
-          Every {FAMILY_LABEL[from]} account is at its limit. This starts a new {target} agent in this workspace
-          with the conversation so far. This agent stays as it is.
+          Every {FAMILY_LABEL[from]} account is at its limit. This starts a new {target} agent in
+          this workspace with the conversation so far. This agent stays as it is.
         </Text>
         {error ? <Text style={text.danger}>{error}</Text> : null}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" }}>
-          <Button theme={theme} label="Not now" tooltip="Close without starting a new agent" tooltipAlign="end" onPress={close} disabled={busy} />
+        <View
+          style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" }}
+        >
+          <Button
+            theme={theme}
+            label="Not now"
+            tooltip="Close without starting a new agent"
+            tooltipAlign="end"
+            onPress={close}
+            disabled={busy}
+          />
           <Button
             theme={theme}
             tone="primary"

@@ -24,10 +24,17 @@ const TOKEN_KEYS = ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"];
 /** The GitHub user a Copilot home last signed in as (`config.json` → `lastLoggedInUser`). */
 export async function copilotUser(home: string): Promise<{ login: string; host: string } | null> {
   try {
-    const config = JSON.parse(await readFile(join(home, "config.json"), "utf8")) as Record<string, unknown>;
-    const user = (config.lastLoggedInUser ?? config.last_logged_in_user) as { login?: unknown; host?: unknown } | undefined;
+    const config = JSON.parse(await readFile(join(home, "config.json"), "utf8")) as Record<
+      string,
+      unknown
+    >;
+    const user = (config.lastLoggedInUser ?? config.last_logged_in_user) as
+      { login?: unknown; host?: unknown } | undefined;
     if (typeof user?.login !== "string" || !user.login) return null;
-    return { login: user.login, host: typeof user.host === "string" ? user.host : "https://github.com" };
+    return {
+      login: user.login,
+      host: typeof user.host === "string" ? user.host : "https://github.com",
+    };
   } catch {
     return null;
   }
@@ -50,7 +57,10 @@ export class CopilotAdapter implements FamilyAdapter {
     const { command } = await providerCommand("copilot");
     const result = await run(command, ["--version"], { timeoutMs: 30_000 });
     if (result.code === 0) return { ok: true, detail: null };
-    return { ok: false, detail: (result.stderr || result.stdout).trim().split("\n")[0] || `${command} not found` };
+    return {
+      ok: false,
+      detail: (result.stderr || result.stdout).trim().split("\n")[0] || `${command} not found`,
+    };
   }
 
   prepareHome(home: string): Promise<void> {
@@ -59,7 +69,8 @@ export class CopilotAdapter implements FamilyAdapter {
 
   async identity(home: string | null): Promise<Identity> {
     const user = await copilotUser(home ?? mainCopilotHome());
-    if (!user) return { signedIn: false, email: null, plan: null, organization: null, identity: null };
+    if (!user)
+      return { signedIn: false, email: null, plan: null, organization: null, identity: null };
     const host = new URL(user.host).host;
     return {
       signedIn: true,
@@ -72,7 +83,13 @@ export class CopilotAdapter implements FamilyAdapter {
 
   async usage(): Promise<UsageRead> {
     // Reading quota needs the token from the keychain, which would prompt on the daemon's machine.
-    return { fetchedAt: new Date().toISOString(), windows: [], error: "Copilot usage isn't shown here yet.", cached: false, resets: null };
+    return {
+      fetchedAt: new Date().toISOString(),
+      windows: [],
+      error: "Copilot usage isn't shown here yet.",
+      cached: false,
+      resets: null,
+    };
   }
 
   async redeemReset(): Promise<RedeemReply> {
@@ -106,19 +123,26 @@ class CopilotLogin extends ProgressEmitter implements LoginHandle {
 
   constructor(command: string, env: NodeJS.ProcessEnv) {
     super();
-    this.child = spawn(command, ["login", "--device-code"], { env, stdio: ["ignore", "pipe", "pipe"] });
+    this.child = spawn(command, ["login", "--device-code"], {
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     const read = (chunk: Buffer) => {
       this.output += stripAnsi(chunk.toString("utf8"));
       const link = parseCopilotLogin(this.output);
-      if (link && this.progress.step === "starting") this.update({ step: "waiting", url: link.url, userCode: link.code });
+      if (link && this.progress.step === "starting")
+        this.update({ step: "waiting", url: link.url, userCode: link.code });
     };
     this.child.stdout.on("data", read);
     this.child.stderr.on("data", read);
     this.finished = new Promise((resolve) => {
-      this.child.on("error", (error) => resolve({ ok: false, message: `Could not start Copilot CLI: ${error.message}` }));
+      this.child.on("error", (error) =>
+        resolve({ ok: false, message: `Could not start Copilot CLI: ${error.message}` }),
+      );
       this.child.on("close", (code) => {
         if (this.canceled) return resolve({ ok: false, message: "Sign-in was canceled." });
-        if (code === 0 && !/token was not saved/i.test(this.output)) return resolve({ ok: true, message: null });
+        if (code === 0 && !/token was not saved/i.test(this.output))
+          return resolve({ ok: true, message: null });
         const last = this.output.trim().split("\n").filter(Boolean).pop();
         resolve({ ok: false, message: last ?? `copilot login exited with code ${code}` });
       });

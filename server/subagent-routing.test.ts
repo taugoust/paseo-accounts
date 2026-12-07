@@ -117,16 +117,19 @@ it("reports unavailable when the agent changes while loading", async () => {
 
 it("sets the selection for the checked session", async () => {
   const selection = { providerId: "openai", accountId: null };
-  const result = await createSubagentRoutingHandlers().set({
-    ...target,
-    expectedRuntimeEpoch: runtimeEpoch,
-    request: {
-      expectedSessionId: "session",
-      expectedServiceEpoch: "service",
-      expectedRevision: 2,
-      selection,
+  const result = await createSubagentRoutingHandlers().set(
+    {
+      ...target,
+      expectedRuntimeEpoch: runtimeEpoch,
+      request: {
+        expectedSessionId: "session",
+        expectedServiceEpoch: "service",
+        expectedRevision: 2,
+        selection,
+      },
     },
-  }, context);
+    context,
+  );
 
   expect(result).toMatchObject({ revision: 3, selection });
   expect(requests[0]?.request).toMatchObject({
@@ -147,7 +150,8 @@ it("refuses a set for a session that has changed", async () => {
     selection: null,
   };
 
-  await expect(handlers.set({ ...target, expectedRuntimeEpoch: runtimeEpoch, request }, context))
-    .rejects.toThrow();
+  await expect(
+    handlers.set({ ...target, expectedRuntimeEpoch: runtimeEpoch, request }, context),
+  ).rejects.toThrow();
   expect(requests).toHaveLength(0);
 });

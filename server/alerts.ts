@@ -5,7 +5,11 @@
 export async function sendAlert(url: string, title: string, message: string): Promise<void> {
   const response = await fetch(url, {
     method: "POST",
-    headers: { Title: asciiHeader(`paseo-accounts: ${title}`), Tags: "warning", "Content-Type": "text/plain; charset=utf-8" },
+    headers: {
+      Title: asciiHeader(`paseo-accounts: ${title}`),
+      Tags: "warning",
+      "Content-Type": "text/plain; charset=utf-8",
+    },
     body: message,
     signal: AbortSignal.timeout(10_000),
   });

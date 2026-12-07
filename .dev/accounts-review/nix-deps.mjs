@@ -7,9 +7,11 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 export const reviewDir = dirname(fileURLToPath(import.meta.url));
 export const repo = resolve(reviewDir, '../..');
-export const host = process.env.PASEO_NIX_ROOT ?? '/nix/store/p8ighw60sbcns3p4clxxsf5yms7w5fk4-paseo-0.14.0/lib/paseo';
+export const host = process.env.PASEO_NIX_ROOT;
+if (!host) throw Error('PASEO_NIX_ROOT must identify the installed host package');
 export const compilerPath = process.env.PASEO_PLUGIN_COMPILER ?? join(host, 'packages/server/dist/server/server/plugins/compiler.js');
-export const cache = process.env.PASEO_NPM_CACHE ?? '/nix/store/kg96l1i0v09r52dsydn2sfrhyxjyrjn7-paseo-0.14.0-npm-deps';
+export const cache = process.env.PASEO_NPM_CACHE;
+if (!cache) throw Error('PASEO_NPM_CACHE must identify the host npm dependency cache');
 export const depsDir = join(reviewDir, 'nix-deps');
 export async function browserDeps() {
   const lock = JSON.parse(await readFile(join(cache, 'package-lock.json'), 'utf8'));

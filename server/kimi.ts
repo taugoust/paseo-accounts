@@ -37,11 +37,18 @@ interface KimiToken {
 export async function readKimiToken(home: string): Promise<KimiToken | null> {
   const config = await readFile(join(home, "config.toml"), "utf8").catch(() => "");
   const named = config.match(/^\s*key\s*=\s*"oauth\/(kimi-code[^"]*)"/m)?.[1];
-  const stored = (await readdir(join(home, "credentials")).catch(() => [] as string[])).filter((file) => file.endsWith(".json"));
-  const files = named ? [`${named}.json`, ...stored.filter((file) => file !== `${named}.json`)] : stored;
+  const stored = (await readdir(join(home, "credentials")).catch(() => [] as string[])).filter(
+    (file) => file.endsWith(".json"),
+  );
+  const files = named
+    ? [`${named}.json`, ...stored.filter((file) => file !== `${named}.json`)]
+    : stored;
   for (const file of files) {
     try {
-      const raw = JSON.parse(await readFile(join(home, "credentials", file), "utf8")) as Record<string, unknown>;
+      const raw = JSON.parse(await readFile(join(home, "credentials", file), "utf8")) as Record<
+        string,
+        unknown
+      >;
       if (typeof raw.access_token !== "string") continue;
       return {
         accessToken: raw.access_token,
@@ -62,14 +69,23 @@ function isFresh(token: KimiToken | null): token is KimiToken {
 /** The user ID inside the access token, so an account is recognised even while the token is stale. */
 function tokenUser(token: string): string | null {
   try {
-    const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as Record<string, unknown>;
-    return typeof payload.user_id === "string" ? payload.user_id : typeof payload.sub === "string" ? payload.sub : null;
+    const payload = JSON.parse(
+      Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"),
+    ) as Record<string, unknown>;
+    return typeof payload.user_id === "string"
+      ? payload.user_id
+      : typeof payload.sub === "string"
+        ? payload.sub
+        : null;
   } catch {
     return null;
   }
 }
 
-async function getJson(path: string, token: string): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; status: number }> {
+async function getJson(
+  path: string,
+  token: string,
+): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; status: number }> {
   const response = await fetch(`${apiBase()}/${path}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
     signal: AbortSignal.timeout(10_000),
@@ -85,7 +101,8 @@ const WINDOWS: ReadonlyArray<{ key: string; id: string; label: string }> = [
 ];
 
 export function parseKimiUsage(body: Record<string, unknown>): UsageWindow[] {
-  const usages = body.usages && typeof body.usages === "object" ? (body.usages as Record<string, unknown>) : {};
+  const usages =
+    body.usages && typeof body.usages === "object" ? (body.usages as Record<string, unknown>) : {};
   const windows: UsageWindow[] = [];
   for (const { key, id, label } of WINDOWS) {
     const entry = usages[key] as { used_ratio?: unknown; reset_time?: unknown } | undefined;
@@ -120,7 +137,10 @@ export class KimiAdapter implements FamilyAdapter {
     const command = await this.binary();
     const result = await run(command, ["--version"], { timeoutMs: 30_000 });
     if (result.code === 0) return { ok: true, detail: null };
-    return { ok: false, detail: (result.stderr || result.stdout).trim().split("\n")[0] || `${command} not found` };
+    return {
+      ok: false,
+      detail: (result.stderr || result.stdout).trim().split("\n")[0] || `${command} not found`,
+    };
   }
 
   prepareHome(home: string): Promise<void> {
@@ -129,7 +149,8 @@ export class KimiAdapter implements FamilyAdapter {
 
   async identity(home: string | null): Promise<Identity> {
     const token = await readKimiToken(home ?? mainKimiHome());
-    if (!token?.refreshToken) return { signedIn: false, email: null, plan: null, organization: null, identity: null };
+    if (!token?.refreshToken)
+      return { signedIn: false, email: null, plan: null, organization: null, identity: null };
     let user = tokenUser(token.accessToken);
     let email: string | null = null;
     let plan: string | null = null;
@@ -138,25 +159,62 @@ export class KimiAdapter implements FamilyAdapter {
       if (me?.ok) {
         const body = me.body;
         user = typeof body.user_id === "string" ? body.user_id : user;
-        email = [body.email, body.username, body.nickname].find((value): value is string => typeof value === "string" && value !== "") ?? null;
-        plan = typeof body.user_level_name === "string" && body.user_level_name ? body.user_level_name : null;
+        email =
+          [body.email, body.username, body.nickname].find(
+            (value): value is string => typeof value === "string" && value !== "",
+          ) ?? null;
+        plan =
+          typeof body.user_level_name === "string" && body.user_level_name
+            ? body.user_level_name
+            : null;
       }
     }
-    return { signedIn: true, email, plan, organization: null, identity: user ? `kimi|${user}` : null };
+    return {
+      signedIn: true,
+      email,
+      plan,
+      organization: null,
+      identity: user ? `kimi|${user}` : null,
+    };
   }
 
   async usage(home: string | null): Promise<UsageRead> {
     const fetchedAt = new Date().toISOString();
     const token = await readKimiToken(home ?? mainKimiHome());
     if (!isFresh(token)) {
-      return { fetchedAt, windows: [], error: "Usage shows after this account is next used.", cached: false, resets: null };
+      return {
+        fetchedAt,
+        windows: [],
+        error: "Usage shows after this account is next used.",
+        cached: false,
+        resets: null,
+      };
     }
     try {
       const reply = await getJson("usages", token.accessToken);
-      if (!reply.ok) return { fetchedAt, windows: [], error: `Usage request failed (HTTP ${reply.status})`, cached: false, resets: null };
-      return { fetchedAt, windows: parseKimiUsage(reply.body), error: null, cached: false, resets: null };
+      if (!reply.ok)
+        return {
+          fetchedAt,
+          windows: [],
+          error: `Usage request failed (HTTP ${reply.status})`,
+          cached: false,
+          resets: null,
+        };
+      return {
+        fetchedAt,
+        windows: parseKimiUsage(reply.body),
+        error: null,
+        cached: false,
+        resets: null,
+      };
     } catch (error) {
-      return { fetchedAt, windows: [], error: error instanceof Error ? error.message : String(error), cached: false, resets: null };
+      return {
+        fetchedAt,
+        windows: [],
+        error: error instanceof Error ? error.message : String(error),
+        cached: false,
+        resets: null,
+      };
     }
   }
 
@@ -192,12 +250,15 @@ class KimiLogin extends ProgressEmitter implements LoginHandle {
     const read = (chunk: Buffer) => {
       this.output += stripAnsi(chunk.toString("utf8"));
       const link = parseKimiLogin(this.output);
-      if (link && this.progress.step === "starting") this.update({ step: "waiting", url: link.url, userCode: link.code });
+      if (link && this.progress.step === "starting")
+        this.update({ step: "waiting", url: link.url, userCode: link.code });
     };
     this.child.stdout.on("data", read);
     this.child.stderr.on("data", read);
     this.finished = new Promise((resolve) => {
-      this.child.on("error", (error) => resolve({ ok: false, message: `Could not start Kimi Code: ${error.message}` }));
+      this.child.on("error", (error) =>
+        resolve({ ok: false, message: `Could not start Kimi Code: ${error.message}` }),
+      );
       this.child.on("close", (code) => {
         if (this.canceled) return resolve({ ok: false, message: "Sign-in was canceled." });
         if (code === 0) return resolve({ ok: true, message: null });
@@ -219,8 +280,11 @@ class KimiLogin extends ProgressEmitter implements LoginHandle {
 
 /** The link and code from `kimi login`'s output, once both have been printed. */
 export function parseKimiLogin(output: string): { url: string; code: string | null } | null {
-  const url = output.match(/https:\/\/\S+authorize_device\S*/)?.[0] ?? output.match(/https:\/\/\S+/)?.[0];
+  const url =
+    output.match(/https:\/\/\S+authorize_device\S*/)?.[0] ?? output.match(/https:\/\/\S+/)?.[0];
   if (!url) return null;
-  const code = output.match(/enter code:\s*([A-Z0-9-]{4,})/i)?.[1] ?? new URL(url).searchParams.get("user_code");
+  const code =
+    output.match(/enter code:\s*([A-Z0-9-]{4,})/i)?.[1] ??
+    new URL(url).searchParams.get("user_code");
   return { url, code };
 }

@@ -37,7 +37,9 @@ function isObject(value: unknown): value is Json {
 }
 
 function limitTypes(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+  return Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === "string")
+    : [];
 }
 
 function labels(types: readonly string[]): string[] {
@@ -97,18 +99,28 @@ export interface ClaudeResetStatus {
 export function parseClaudeResets(block: unknown, now: number = Date.now()): ClaudeResetStatus {
   if (!isObject(block)) return { offer: null, nextGrantId: null, atLimit: false };
   const atLimit = block.at_limit === true;
-  const grants = (Array.isArray(block.grants) ? block.grants : []).map(parseGrant).filter((grant): grant is Grant => grant !== null);
+  const grants = (Array.isArray(block.grants) ? block.grants : [])
+    .map(parseGrant)
+    .filter((grant): grant is Grant => grant !== null);
   const available = grants.reduce((sum, grant) => sum + grant.resetsLeft, 0);
   if (available === 0) return { offer: null, nextGrantId: null, atLimit };
 
-  const nextId = typeof block.next_grant_id === "string" && grants.some((grant) => grant.id === block.next_grant_id) ? block.next_grant_id : null;
-  const next = grants.find((grant) => grant.id === nextId) ?? grants.find((grant) => grant.resetsLeft > 0) ?? null;
+  const nextId =
+    typeof block.next_grant_id === "string" &&
+    grants.some((grant) => grant.id === block.next_grant_id)
+      ? block.next_grant_id
+      : null;
+  const next =
+    grants.find((grant) => grant.id === nextId) ??
+    grants.find((grant) => grant.resetsLeft > 0) ??
+    null;
   const eligible = block.eligible === true;
   const cooldown = isoTime(block.cooldown_until);
 
   let blockedReason: string | null = null;
   if (!eligible) {
-    const reason = typeof block.ineligible_reason === "string" ? block.ineligible_reason : "unavailable";
+    const reason =
+      typeof block.ineligible_reason === "string" ? block.ineligible_reason : "unavailable";
     blockedReason = INELIGIBLE[reason] ?? INELIGIBLE.unavailable ?? null;
   } else if (cooldown && Date.parse(cooldown) > now) {
     blockedReason = `Resets are cooling down until ${new Date(cooldown).toLocaleString()}.`;
@@ -140,13 +152,17 @@ export function parseClaudeResets(block: unknown, now: number = Date.now()): Cla
 
 /** A one-line, secret-free summary of the `cedar_ember` block, for the plugin log. */
 export function describeResetBlock(block: unknown): string {
-  if (block === undefined || block === null) return "not offered to this account (no reset program in the usage reply)";
+  if (block === undefined || block === null)
+    return "not offered to this account (no reset program in the usage reply)";
   if (!isObject(block)) return "unreadable reset status";
   const grants = Array.isArray(block.grants) ? block.grants.length : 0;
   const left = (Array.isArray(block.grants) ? block.grants : [])
     .map(parseGrant)
     .reduce((sum, grant) => sum + (grant?.resetsLeft ?? 0), 0);
-  const eligibility = block.eligible === true ? "eligible" : `not eligible (${String(block.ineligible_reason ?? "unknown")})`;
+  const eligibility =
+    block.eligible === true
+      ? "eligible"
+      : `not eligible (${String(block.ineligible_reason ?? "unknown")})`;
   const props = isObject(block.event_props) ? block.event_props : {};
   const seenAs = [props.surface, props.tier].filter((value) => typeof value === "string").join("/");
   return `${eligibility}, ${grants} grant(s), ${left} reset(s) left${block.at_limit === true ? ", at a limit" : ""}${
@@ -157,21 +173,30 @@ export function describeResetBlock(block: unknown): string {
 /** Turns the claim endpoint's reply into an outcome and a sentence for the user. */
 export function readClaimReply(body: unknown): RedeemReply {
   if (!isObject(body) || typeof body.result !== "string") {
-    return { outcome: "error", message: "Claude sent an unreadable reply. Check the account's usage before trying again.", left: null };
+    return {
+      outcome: "error",
+      message: "Claude sent an unreadable reply. Check the account's usage before trying again.",
+      left: null,
+    };
   }
   const left = typeof body.resets_left === "number" ? body.resets_left : null;
   const leftText = left === null ? "" : ` · ${left} left`;
   switch (body.result) {
     case "reset": {
       const cleared = limitTypes(body.cleared);
-      return { outcome: "reset", message: `Limits reset${cleared.length ? ` (${joinLabels(cleared)})` : ""}${leftText}.`, left };
+      return {
+        outcome: "reset",
+        message: `Limits reset${cleared.length ? ` (${joinLabels(cleared)})` : ""}${leftText}.`,
+        left,
+      };
     }
     case "already_used":
       return { outcome: "already_used", message: `That reset was already used${leftText}.`, left };
     case "not_limited":
       return {
         outcome: "not_limited",
-        message: "This account isn't at a usage limit right now, so the reset was kept. Use it once the account hits a limit.",
+        message:
+          "This account isn't at a usage limit right now, so the reset was kept. Use it once the account hits a limit.",
         left,
       };
     case "cooldown": {
@@ -184,9 +209,17 @@ export function readClaimReply(body: unknown): RedeemReply {
     }
     case "ineligible": {
       const reason = typeof body.reason === "string" ? INELIGIBLE[body.reason] : undefined;
-      return { outcome: "unavailable", message: reason ?? "This account can't use a reset right now. The reset was kept.", left };
+      return {
+        outcome: "unavailable",
+        message: reason ?? "This account can't use a reset right now. The reset was kept.",
+        left,
+      };
     }
     default:
-      return { outcome: "unavailable", message: "Limit resets aren't available right now. The reset was kept.", left };
+      return {
+        outcome: "unavailable",
+        message: "Limit resets aren't available right now. The reset was kept.",
+        left,
+      };
   }
 }

@@ -27,7 +27,9 @@ export class ActivityLog {
     const entries = await this.load();
     entries.push({ agentId, agentTitle, row });
     if (entries.length > KEEP) entries.splice(0, entries.length - KEEP);
-    this.saving = this.saving.then(() => writeJsonAtomic(activityPath(), entries)).catch(() => undefined);
+    this.saving = this.saving
+      .then(() => writeJsonAtomic(activityPath(), entries))
+      .catch(() => undefined);
     await this.saving;
   }
 

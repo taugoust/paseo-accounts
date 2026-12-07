@@ -36,7 +36,9 @@ const text = (value: unknown): string | null => (typeof value === "string" && va
 
 function accountName(report: OmpReport, index: number): string {
   const meta = report.metadata ?? {};
-  const scoped = report.limits?.map((limit) => text(limit.scope?.accountId) ?? text(limit.scope?.projectId)).find(Boolean);
+  const scoped = report.limits
+    ?.map((limit) => text(limit.scope?.accountId) ?? text(limit.scope?.projectId))
+    .find(Boolean);
   return text(meta.email) ?? text(meta.accountId) ?? scoped ?? `account ${index + 1}`;
 }
 
@@ -70,7 +72,9 @@ export function parseOmpUsage(usage: OmpUsage): UsageWindow[] {
 
 /** Providers with an account in the pool, most common first. */
 function pooledProviders(usage: OmpUsage): string[] {
-  const providers = [...(usage.reports ?? []), ...(usage.accountsWithoutUsage ?? [])].map((entry) => text(entry.provider)).filter((p): p is string => p !== null);
+  const providers = [...(usage.reports ?? []), ...(usage.accountsWithoutUsage ?? [])]
+    .map((entry) => text(entry.provider))
+    .filter((p): p is string => p !== null);
   return [...new Set(providers)];
 }
 
@@ -103,7 +107,10 @@ export class OmpAdapter implements FamilyAdapter {
     const { command } = await providerCommand("omp");
     const result = await run(command, ["--version"], { timeoutMs: 30_000 });
     if (result.code === 0) return { ok: true, detail: null };
-    return { ok: false, detail: (result.stderr || result.stdout).trim().split("\n")[0] || `${command} not found` };
+    return {
+      ok: false,
+      detail: (result.stderr || result.stdout).trim().split("\n")[0] || `${command} not found`,
+    };
   }
 
   async prepareHome(): Promise<void> {
@@ -113,19 +120,37 @@ export class OmpAdapter implements FamilyAdapter {
   async identity(): Promise<Identity> {
     const usage = await this.read();
     const count = (usage?.reports?.length ?? 0) + (usage?.accountsWithoutUsage?.length ?? 0);
-    if (!usage || count === 0) return { signedIn: false, email: null, plan: null, organization: null, identity: null };
-    return { signedIn: true, email: null, plan: `${count} account${count === 1 ? "" : "s"}`, organization: null, identity: "omp|pool" };
+    if (!usage || count === 0)
+      return { signedIn: false, email: null, plan: null, organization: null, identity: null };
+    return {
+      signedIn: true,
+      email: null,
+      plan: `${count} account${count === 1 ? "" : "s"}`,
+      organization: null,
+      identity: "omp|pool",
+    };
   }
 
   async usage(): Promise<UsageRead> {
     const fetchedAt = new Date().toISOString();
     const usage = await this.read();
-    if (!usage) return { fetchedAt, windows: [], error: "Couldn't read `omp usage`.", cached: false, resets: null };
+    if (!usage)
+      return {
+        fetchedAt,
+        windows: [],
+        error: "Couldn't read `omp usage`.",
+        cached: false,
+        resets: null,
+      };
     return { fetchedAt, windows: parseOmpUsage(usage), error: null, cached: false, resets: null };
   }
 
   async redeemReset(): Promise<RedeemReply> {
-    return { outcome: "none", message: "Use `omp usage reset` for Oh My Pi's banked resets.", left: null };
+    return {
+      outcome: "none",
+      message: "Use `omp usage reset` for Oh My Pi's banked resets.",
+      left: null,
+    };
   }
 
   async login(_home: string | null, _method: LoginMethod): Promise<LoginHandle> {
@@ -160,18 +185,28 @@ class OmpLogin extends ProgressEmitter implements LoginHandle {
     const read = (chunk: Buffer) => {
       this.output += stripAnsi(chunk.toString("utf8"));
       const parsed = parseOmpLogin(this.output);
-      if (parsed && (this.progress.url !== parsed.url || this.progress.codeUrl !== parsed.codeUrl || this.progress.userCode !== parsed.userCode)) {
+      if (
+        parsed &&
+        (this.progress.url !== parsed.url ||
+          this.progress.codeUrl !== parsed.codeUrl ||
+          this.progress.userCode !== parsed.userCode)
+      ) {
         this.update({ step: "waiting", ...parsed });
       }
     };
     this.child.stdout.on("data", read);
     this.child.stderr.on("data", read);
     this.finished = new Promise((resolve) => {
-      this.child.on("error", (error) => resolve({ ok: false, message: `Could not start Oh My Pi: ${error.message}` }));
+      this.child.on("error", (error) =>
+        resolve({ ok: false, message: `Could not start Oh My Pi: ${error.message}` }),
+      );
       this.child.on("close", (code) => {
         if (this.canceled) return resolve({ ok: false, message: "Sign-in was canceled." });
-        if (code === 0 && /Logged in to/i.test(this.output)) return resolve({ ok: true, message: null });
-        const failure = this.output.match(/Login failed: .*/)?.[0] ?? this.output.trim().split("\n").filter(Boolean).pop();
+        if (code === 0 && /Logged in to/i.test(this.output))
+          return resolve({ ok: true, message: null });
+        const failure =
+          this.output.match(/Login failed: .*/)?.[0] ??
+          this.output.trim().split("\n").filter(Boolean).pop();
         resolve({ ok: false, message: failure ?? `omp login exited with code ${code}` });
       });
     });
@@ -191,7 +226,9 @@ class OmpLogin extends ProgressEmitter implements LoginHandle {
  * `omp login` prints the sign-in link, maybe a local shortcut that finishes on the host itself, and
  * for paste-code providers a prompt for the code. Device flows show a code to enter on the page.
  */
-export function parseOmpLogin(output: string): { url: string; codeUrl: string | null; userCode: string | null } | null {
+export function parseOmpLogin(
+  output: string,
+): { url: string; codeUrl: string | null; userCode: string | null } | null {
   const link = output.match(/Open this URL in your browser:\s*\n(\S+)/)?.[1];
   if (!link) return null;
   const shortcut = output.match(/Local shortcut \(this machine only\): (\S+)/)?.[1];

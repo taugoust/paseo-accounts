@@ -9,7 +9,12 @@ vi.mock("./binaries", () => ({
   providerCommand: async () => ({ command: "fake-codex", prefix: [] }),
 }));
 
-type Child = EventEmitter & { stdin: PassThrough; stdout: PassThrough; stderr: PassThrough; kill: ReturnType<typeof vi.fn> };
+type Child = EventEmitter & {
+  stdin: PassThrough;
+  stdout: PassThrough;
+  stderr: PassThrough;
+  kill: ReturnType<typeof vi.fn>;
+};
 
 function childProcess(): Child {
   return Object.assign(new EventEmitter(), {
@@ -89,7 +94,11 @@ describe("Codex app-server process handling", () => {
       } else if (request.method === "account/rateLimits/read") reply(child, request.id, LIMITS);
     });
     const identity = await new CodexAdapter().identity(null);
-    expect(identity).toMatchObject({ signedIn: true, email: "Ada@Example.com", identity: "chatgpt|acc-1" });
+    expect(identity).toMatchObject({
+      signedIn: true,
+      email: "Ada@Example.com",
+      identity: "chatgpt|acc-1",
+    });
     expect(spawn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledTimes(1);
   });
@@ -166,7 +175,10 @@ describe("Codex app-server process handling", () => {
     await vi.advanceTimersByTimeAsync(20_000);
     void adapter.usage(null).catch((error: Error) => errors.push(error.message));
     await vi.advanceTimersByTimeAsync(40_000);
-    expect(errors).toEqual(["Codex did not answer within 60 s", "Codex did not answer within 60 s"]);
+    expect(errors).toEqual([
+      "Codex did not answer within 60 s",
+      "Codex did not answer within 60 s",
+    ]);
     expect(spawn).toHaveBeenCalledTimes(1);
     expect(hung.kill).toHaveBeenCalledWith("SIGTERM");
     // The failure isn't cached, so the next read starts a fresh session.
@@ -180,13 +192,18 @@ describe("Codex app-server process handling", () => {
     spawn.mockReturnValueOnce(failing).mockReturnValueOnce(next);
     serve(failing, (request) => {
       if (request.method === "initialize") reply(failing, request.id, {});
-      else if (request.method === "account/read") replyError(failing, request.id, "rateLimits exploded");
+      else if (request.method === "account/read")
+        replyError(failing, request.id, "rateLimits exploded");
     });
     healthy(next);
     const adapter = new CodexAdapter();
     await expect(adapter.identity(null)).rejects.toThrow("rateLimits exploded");
     const identity = await adapter.identity(null);
-    expect(identity).toMatchObject({ signedIn: true, email: "Ada@Example.com", identity: "chatgpt|acc-1" });
+    expect(identity).toMatchObject({
+      signedIn: true,
+      email: "Ada@Example.com",
+      identity: "chatgpt|acc-1",
+    });
     expect(spawn).toHaveBeenCalledTimes(2);
   });
 
@@ -196,7 +213,9 @@ describe("Codex app-server process handling", () => {
     serve(child, (request) => {
       if (request.method === "initialize") reply(child, request.id, {});
       else if (request.method === "account/read") {
-        const account = { account: { type: "chatgpt", email: "zoë@example.com", planType: "plus" } };
+        const account = {
+          account: { type: "chatgpt", email: "zoë@example.com", planType: "plus" },
+        };
         const frame = Buffer.from(`${JSON.stringify({ id: request.id, result: account })}\n`);
         const cut = frame.indexOf(Buffer.from("ë")) + 1; // between the two bytes of "ë"
         child.stdout.write(frame.subarray(0, cut));

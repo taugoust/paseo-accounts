@@ -27,12 +27,7 @@ export const piSnapshotSchema = z
     inheritance: z.enum(["inherited", "explicit"]).optional(),
     currentAccountId: z.string().min(1).max(256).nullable(),
     defaultSelected: z.boolean(),
-    activationStatus: z.enum([
-      "active",
-      "inactive",
-      "activation-pending",
-      "activation-failed",
-    ]),
+    activationStatus: z.enum(["active", "inactive", "activation-pending", "activation-failed"]),
     busy: z.boolean(),
     canSwitch: z.boolean(),
     pendingAccountNames: z.array(z.string().min(1).max(64)).max(20).optional(),
@@ -196,8 +191,6 @@ export const piAccountManageRpc = defineRpc({
     // Codex accounts sign in with OAuth only.
     method: z.literal("oauth").optional(),
   }),
-  output: z
-    .object({ ok: z.literal(true), accountId: z.string().optional() })
-    .strict(),
+  output: z.object({ ok: z.literal(true), accountId: z.string().optional() }).strict(),
 });
 export type PiNativeSnapshot = z.infer<typeof piSnapshotSchema>;

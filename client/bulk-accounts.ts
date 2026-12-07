@@ -39,9 +39,11 @@ export function eligible(agent: AgentRoute, state: StateView): boolean {
 /** Ready host-local accounts only, and only canonical ones for Pi. */
 export function compatibleAccounts(agent: AgentRoute, state: StateView): AccountView[] {
   if (bulkGroup(agent, state) === null) return [];
-  return state.accounts.filter((account) =>
-    account.family === agent.family && account.status === "ready" &&
-    (agent.family !== "pi" || isPiAccount(account.id)),
+  return state.accounts.filter(
+    (account) =>
+      account.family === agent.family &&
+      account.status === "ready" &&
+      (agent.family !== "pi" || isPiAccount(account.id)),
   );
 }
 
@@ -64,8 +66,13 @@ type BulkStore = Pick<AccountsStore, "current" | "refresh" | "rpc">;
 
 function fingerprint(agent: AgentRoute): string {
   return JSON.stringify([
-    agent.agentId, agent.family, agent.provider, agent.accountId,
-    agent.pinned, agent.pendingAccountId, agent.cwd,
+    agent.agentId,
+    agent.family,
+    agent.provider,
+    agent.accountId,
+    agent.pinned,
+    agent.pendingAccountId,
+    agent.cwd,
   ]);
 }
 
@@ -95,13 +102,19 @@ export async function bulkChangeAccounts(
     agentId: agent.agentId,
     fingerprint: fingerprint(agent),
     group: initial.state ? bulkGroup(agent, initial.state) : null,
-    matchesSource: initial.state?.agents.some((row) => fingerprint(row) === fingerprint(agent)) ?? false,
+    matchesSource:
+      initial.state?.agents.some((row) => fingerprint(row) === fingerprint(agent)) ?? false,
   }));
   const groups = new Set(selections.map((selection) => selection.group));
   const mixed = groups.size > 1;
   const results: BulkAgentResult[] = [];
   const seen = new Set<string>();
-  const add = (agentId: string, outcome: BulkAgentResult["outcome"], reason: string, summary?: ReopenSummary) => {
+  const add = (
+    agentId: string,
+    outcome: BulkAgentResult["outcome"],
+    reason: string,
+    summary?: ReopenSummary,
+  ) => {
     results.push({ agentId, outcome, reason, ...(summary ? { summary } : {}) });
   };
 
@@ -144,12 +157,19 @@ export async function bulkChangeAccounts(
       add(agentId, "skipped", "Agent no longer available.");
       continue;
     }
-    if (fingerprint(agent) !== selection.fingerprint || bulkGroup(agent, state) !== selection.group) {
+    if (
+      fingerprint(agent) !== selection.fingerprint ||
+      bulkGroup(agent, state) !== selection.group
+    ) {
       add(agentId, "skipped", "Agent account, pin or provider changed since selection.");
       continue;
     }
     if (!eligible(agent, state)) {
-      add(agentId, "skipped", "Agent lacks guarded bulk switching, is busy, pending or requires a new conversation.");
+      add(
+        agentId,
+        "skipped",
+        "Agent lacks guarded bulk switching, is busy, pending or requires a new conversation.",
+      );
       continue;
     }
     if (!compatibleAccounts(agent, state).some((account) => account.id === targetId)) {
@@ -166,15 +186,27 @@ export async function bulkChangeAccounts(
     }
     try {
       const summary = await store.rpc(setAgentAccount, {
-        agentId, accountId: targetId, onlyIfIdle: true,
+        agentId,
+        accountId: targetId,
+        onlyIfIdle: true,
       });
       const failure = summary.failed.find((row) => row.agentId === agentId);
       if (failure) {
         add(agentId, "failed", failure.error, summary);
       } else if (summary.continuedIn) {
-        add(agentId, "skipped", "Server continued in a new agent, not an in-place change.", summary);
+        add(
+          agentId,
+          "skipped",
+          "Server continued in a new agent, not an in-place change.",
+          summary,
+        );
       } else if (summary.deferred.includes(agentId)) {
-        add(agentId, "skipped", "Server deferred the change after preflight. It has not moved yet.", summary);
+        add(
+          agentId,
+          "skipped",
+          "Server deferred the change after preflight. It has not moved yet.",
+          summary,
+        );
       } else if (summary.reopened.includes(agentId)) {
         add(agentId, "changed", "Reopened on the selected account.", summary);
       } else {

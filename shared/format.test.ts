@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { accountSubtitle, formatAge, formatPlan, formatResetIn, peakUsage, shortLabel, usageSummary } from "./format";
+import {
+  accountSubtitle,
+  formatAge,
+  formatPlan,
+  formatResetIn,
+  peakUsage,
+  shortLabel,
+  usageSummary,
+} from "./format";
 import type { AccountView } from "./model";
 
 const NOW = Date.parse("2026-09-23T12:00:00Z");
@@ -26,7 +34,9 @@ describe("accountSubtitle", () => {
   });
 
   it("keeps a real organization", () => {
-    expect(accountSubtitle({ email: "a@acme.dev", organization: "Acme Engineering" })).toBe("a@acme.dev · Acme Engineering");
+    expect(accountSubtitle({ email: "a@acme.dev", organization: "Acme Engineering" })).toBe(
+      "a@acme.dev · Acme Engineering",
+    );
     expect(accountSubtitle({ email: null, organization: null })).toBeNull();
   });
 });
@@ -77,9 +87,9 @@ describe("account presentation", () => {
   });
 
   it("puts a reached limit first", () => {
-    expect(usageSummary({ ...account, status: "limited", limitedUntil: "2026-09-23T13:30:00Z" }, NOW)).toBe(
-      "Limit reached · resets in 1h 30m",
-    );
+    expect(
+      usageSummary({ ...account, status: "limited", limitedUntil: "2026-09-23T13:30:00Z" }, NOW),
+    ).toBe("Limit reached · resets in 1h 30m");
   });
 
   it("names plans and trims long labels", () => {

@@ -165,10 +165,7 @@ function retainPiAccountsDuringBridgeFailure(
   if (cachedPiAccounts.length === 0) return next;
   return {
     ...next,
-    accounts: [
-      ...next.accounts.filter((account) => account.family !== "pi"),
-      ...cachedPiAccounts,
-    ],
+    accounts: [...next.accounts.filter((account) => account.family !== "pi"), ...cachedPiAccounts],
     installed: [...new Set([...next.installed, "pi" as const])],
   };
 }
@@ -196,5 +193,9 @@ export function shownFamilies(state: StateView | null): Family[] {
       state?.agents.some((agent) => agent.family === family && agent.status !== "closed") ||
       state?.accounts.some((account) => account.family === family && account.kind !== "main"),
   );
-  return inUse.length > 0 ? inUse : FAMILIES.filter((family) => state?.accounts.some((a) => a.family === family && a.status === "ready"));
+  return inUse.length > 0
+    ? inUse
+    : FAMILIES.filter((family) =>
+        state?.accounts.some((a) => a.family === family && a.status === "ready"),
+      );
 }

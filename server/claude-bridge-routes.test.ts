@@ -39,7 +39,13 @@ function adapter(family: FamilyAdapter["family"], missing = false): FamilyAdapte
       CLAUDE_CONFIG_DIR: home,
       CLAUDE_SECURESTORAGE_CONFIG_DIR: home,
     }),
-    usage: async () => ({ fetchedAt: new Date().toISOString(), windows: [], error: null, cached: false, resets: null }),
+    usage: async () => ({
+      fetchedAt: new Date().toISOString(),
+      windows: [],
+      error: null,
+      cached: false,
+      resets: null,
+    }),
   } as unknown as FamilyAdapter;
 }
 
@@ -60,7 +66,8 @@ async function setUp(
   const store = new StateStore(join(root, "state.json"));
   const accounts = options.accounts ?? [MAIN];
   await store.update((draft) => {
-    for (const id of accounts) draft.accounts.push(claudeAccount(id, id === MAIN ? "main" : "managed"));
+    for (const id of accounts)
+      draft.accounts.push(claudeAccount(id, id === MAIN ? "main" : "managed"));
   });
   const agents = models.map(([id, model]) => ({
     id,
@@ -74,7 +81,10 @@ async function setUp(
     providers: { listAvailable: async () => ({ providers: [] }) },
     config: { get: async () => ({ config: { providers: {} } }) },
     agents: {
-      list: async () => ({ entries: agents.map((agent) => ({ agent })), pageInfo: { hasMore: false, nextCursor: null } }),
+      list: async () => ({
+        entries: agents.map((agent) => ({ agent })),
+        pageInfo: { hasMore: false, nextCursor: null },
+      }),
       ref: (id: string) => ({
         refresh: async () => ({ agent: agents.find((agent) => agent.id === id) }),
         timeline: { append: async () => undefined, refetch: async () => ({ entries: [] }) },
@@ -101,13 +111,23 @@ async function setUp(
   );
   const open = (agentId: string, reason: "create" | "resume" | "refresh" = "resume") =>
     service.onSessionOpen(
-      { agentId, provider: "pi", cwd: "/w", reason, purpose: "interactive", env: { KEEP: "1" } } as never,
+      {
+        agentId,
+        provider: "pi",
+        cwd: "/w",
+        reason,
+        purpose: "interactive",
+        env: { KEEP: "1" },
+      } as never,
       context,
     );
   return { service, store, paseo, open, reopened };
 }
 
-async function view(models: Array<[string, string | null]>, options: { accounts?: string[]; missing?: readonly string[] } = {}) {
+async function view(
+  models: Array<[string, string | null]>,
+  options: { accounts?: string[]; missing?: readonly string[] } = {},
+) {
   const { service, paseo } = await setUp(models, options);
   // Starting checks which CLIs are installed; only needed when a test makes some missing.
   if (options.missing) await service.start();
@@ -172,8 +192,12 @@ it("moves a claude-bridge agent to another Claude account by reloading it", asyn
 });
 
 it("leaves account changes for other Pi agents to the Pi bridge", async () => {
-  const { service, paseo } = await setUp([["codex", "openai-codex/gpt-6-luna"]], { accounts: [MAIN, WORK] });
-  await expect(service.setAgentAccount(paseo as never, "codex", WORK)).rejects.toThrow(/live Pi account bridge/);
+  const { service, paseo } = await setUp([["codex", "openai-codex/gpt-6-luna"]], {
+    accounts: [MAIN, WORK],
+  });
+  await expect(service.setAgentAccount(paseo as never, "codex", WORK)).rejects.toThrow(
+    /live Pi account bridge/,
+  );
 });
 
 it("recognises only claude-bridge models", () => {

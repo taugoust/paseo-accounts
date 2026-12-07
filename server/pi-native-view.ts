@@ -85,8 +85,7 @@ function record(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 async function readCanonicalProfiles(): Promise<StoredProfiles> {
-  const directory =
-    process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent");
+  const directory = process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent");
   const empty = (): StoredProfiles => ({ profiles: [], codexActive: null });
   try {
     const dir = await lstat(directory);
@@ -115,8 +114,7 @@ async function readCanonicalProfiles(): Promise<StoredProfiles> {
       const stat = await handle.stat();
       if (
         !stat.isFile() ||
-        (typeof process.getuid === "function" &&
-          stat.uid !== process.getuid()) ||
+        (typeof process.getuid === "function" && stat.uid !== process.getuid()) ||
         (stat.mode & 0o777) !== 0o600 ||
         stat.size > 2 * 1024 * 1024
       )
@@ -133,10 +131,7 @@ async function readCanonicalProfiles(): Promise<StoredProfiles> {
         return Object.entries(data).flatMap(([id, credential]) => {
           const value = record(credential),
             type = value?.type;
-          if (
-            !/^[A-Za-z0-9._-]{1,64}$/.test(id) ||
-            (type !== "oauth" && type !== "api_key")
-          )
+          if (!/^[A-Za-z0-9._-]{1,64}$/.test(id) || (type !== "oauth" && type !== "api_key"))
             return [];
           const label =
             typeof value?.label === "string" && value.label.trim()
@@ -146,8 +141,7 @@ async function readCanonicalProfiles(): Promise<StoredProfiles> {
             {
               id,
               label,
-              authKind:
-                type === "api_key" ? ("api-key" as const) : ("oauth" as const),
+              authKind: type === "api_key" ? ("api-key" as const) : ("oauth" as const),
               isDefault: selected === id,
               quotaCredential: quotaCredential(value),
             },
@@ -185,23 +179,15 @@ export class NativePiAccounts {
     const fingerprint = createHash("sha256")
       .update(
         JSON.stringify(
-          credential.kind === "oauth"
-            ? [credential.access, credential.accountId]
-            : credential.kind,
+          credential.kind === "oauth" ? [credential.access, credential.accountId] : credential.kind,
         ),
       )
       .digest("hex");
     const cached = this.quotaCache.get(key);
-    if (
-      !refresh &&
-      cached?.fingerprint === fingerprint &&
-      Date.now() - cached.at < QUOTA_CACHE_MS
-    )
+    if (!refresh && cached?.fingerprint === fingerprint && Date.now() - cached.at < QUOTA_CACHE_MS)
       return {
         ...cached.result,
-        usage: cached.result.usage
-          ? { ...cached.result.usage, cached: true }
-          : null,
+        usage: cached.result.usage ? { ...cached.result.usage, cached: true } : null,
       };
     const result = await fetchPiQuota(credential);
     this.quotaCache.set(key, { fingerprint, at: Date.now(), result });
@@ -299,8 +285,7 @@ export class NativePiAccounts {
                 url: null,
                 codeUrl: null,
                 userCode: null,
-                message:
-                  "Complete the Pi sign-in prompt. This view refreshes automatically.",
+                message: "Complete the Pi sign-in prompt. This view refreshes automatically.",
                 startedAt: new Date().toISOString(),
               });
             const selected = snapshot.currentAccountId;
@@ -340,10 +325,7 @@ export class NativePiAccounts {
           const p = canonical[quotaIndex++];
           if (!p) continue;
           const key = accountId(p.id);
-          quotaById.set(
-            key,
-            await this.quotaFor(key, p.quotaCredential, refreshUsage),
-          );
+          quotaById.set(key, await this.quotaFor(key, p.quotaCredential, refreshUsage));
         }
       }),
     );
@@ -353,8 +335,7 @@ export class NativePiAccounts {
       refreshUsage,
     );
     const counts = new Map<string, number>();
-    for (const route of routes)
-      counts.set(route.accountId, (counts.get(route.accountId) ?? 0) + 1);
+    for (const route of routes) counts.set(route.accountId, (counts.get(route.accountId) ?? 0) + 1);
     const makeAccount = (
       id: string,
       label: string,
@@ -382,13 +363,7 @@ export class NativePiAccounts {
     });
     const accounts: AccountView[] = [
       {
-        ...makeAccount(
-          accountId(null),
-          "Codex",
-          codexDefault,
-          stored.codexActive === null,
-          "main",
-        ),
+        ...makeAccount(accountId(null), "Codex", codexDefault, stored.codexActive === null, "main"),
         email: stored.codexDefaultEmail ?? null,
       },
       ...canonical.map((p) =>
@@ -419,21 +394,13 @@ export class NativePiAccounts {
       );
     return {
       ...base,
-      accounts: [
-        ...base.accounts.filter((i) => i.family !== "pi"),
-        ...accounts,
-      ],
+      accounts: [...base.accounts.filter((i) => i.family !== "pi"), ...accounts],
       nextUp: {
         ...base.nextUp,
         pi: accountId(stored.codexActive),
       },
       agents: [...base.agents.filter((i) => i.family !== "pi"), ...routes],
-      installed: [
-        ...new Set([
-          ...base.installed.filter((f) => f !== "pi"),
-          "pi" as const,
-        ]),
-      ],
+      installed: [...new Set([...base.installed.filter((f) => f !== "pi"), "pi" as const])],
       logins: [...base.logins.filter((l) => l.family !== "pi"), ...piLogins],
       fallbacks: base.fallbacks.filter((f) => base.providers[f.id] !== "pi"),
       warnings,
@@ -492,20 +459,20 @@ export class NativePiAccounts {
   ) {
     const skipped = { reopened: [], deferred: [], failed: [], continuedIn: null };
     const parsed = id === null ? { name: null } : piAccountName(id);
-    if (!parsed)
-      throw new Error("Choose a Pi account from the canonical list.");
+    if (!parsed) throw new Error("Choose a Pi account from the canonical list.");
     const { name } = parsed;
     const current = (await context.paseo.agents.ref(agentId).refresh())?.agent;
-    if (onlyIfIdle && (!current || current.provider !== "pi" ||
-        !["idle", "error"].includes(current.status) || !current.workspaceId ||
-        current.archivedAt || !isCodexModel(current.model)))
-      return skipped;
     if (
-      !current ||
-      current.provider !== "pi" ||
-      !current.workspaceId ||
-      current.archivedAt
+      onlyIfIdle &&
+      (!current ||
+        current.provider !== "pi" ||
+        !["idle", "error"].includes(current.status) ||
+        !current.workspaceId ||
+        current.archivedAt ||
+        !isCodexModel(current.model))
     )
+      return skipped;
+    if (!current || current.provider !== "pi" || !current.workspaceId || current.archivedAt)
       throw new Error("The selected Pi conversation is no longer available.");
     if (!isCodexModel(current.model))
       throw new Error(
@@ -517,28 +484,27 @@ export class NativePiAccounts {
     );
     if (onlyIfIdle && (!status.available || !status.snapshot)) return skipped;
     if (!status.available || !status.snapshot)
-      throw new Error(
-        status.reason ?? "The selected Pi session has no live account bridge.",
-      );
+      throw new Error(status.reason ?? "The selected Pi session has no live account bridge.");
     const snapshot = status.snapshot;
-    if (onlyIfIdle && (snapshot.busy || !snapshot.canSwitch ||
+    if (
+      onlyIfIdle &&
+      (snapshot.busy ||
+        !snapshot.canSwitch ||
         snapshot.activationStatus === "activation-pending" ||
-        snapshot.activationStatus === "activation-failed"))
+        snapshot.activationStatus === "activation-failed")
+    )
       return skipped;
     if (!status.sessionId || !status.runtimeEpoch || status.sessionId !== snapshot.sessionId)
       throw new Error(
         "The Pi account service returned stale or missing session metadata. No switch was sent.",
       );
     if (snapshot.providerId !== PI_PROVIDER)
-      throw new Error(
-        "The Pi account service returned the wrong provider. No switch was sent.",
-      );
+      throw new Error("The Pi account service returned the wrong provider. No switch was sent.");
     if (name && !snapshot.accounts.some((a) => a.id === name))
       throw new Error(
         "That Pi account is not available in the live Pi session. Refresh its account manager and retry.",
       );
-    if (!snapshot.canSwitch)
-      throw new Error("Wait until Pi is idle before changing its account.");
+    if (!snapshot.canSwitch) throw new Error("Wait until Pi is idle before changing its account.");
     const result = await this.controls.switch(
       {
         agentId,
@@ -558,17 +524,16 @@ export class NativePiAccounts {
       },
       context,
     );
-    if (onlyIfIdle && result.ok !== true &&
-        ["busy", "stale-selection", "stale-session", "stale-service"].includes(result.reason))
+    if (
+      onlyIfIdle &&
+      result.ok !== true &&
+      ["busy", "stale-selection", "stale-session", "stale-service"].includes(result.reason)
+    )
       return skipped;
     if (result.ok !== true)
-      throw new Error(
-        `Pi account switch failed (${result.reason}). Refresh before retrying.`,
-      );
+      throw new Error(`Pi account switch failed (${result.reason}). Refresh before retrying.`);
     if (result.snapshot.providerId !== PI_PROVIDER)
-      throw new Error(
-        "Pi service returned a mismatched provider after switching.",
-      );
+      throw new Error("Pi service returned a mismatched provider after switching.");
     return { reopened: [agentId], deferred: [], failed: [], continuedIn: null };
   }
 }

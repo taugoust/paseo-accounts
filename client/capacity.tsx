@@ -113,20 +113,32 @@ function Lane({
           gap: 2,
         }}
       >
-        <Text style={{ color: colors.foreground, fontSize: 14, lineHeight: 20, fontWeight: "500" }} numberOfLines={1}>
+        <Text
+          style={{ color: colors.foreground, fontSize: 14, lineHeight: 20, fontWeight: "500" }}
+          numberOfLines={1}
+        >
           {FAMILY_HEADING[family]}
         </Text>
         <Text
           style={[
             text.small,
-            { fontVariant: ["tabular-nums"], color: usable === 0 ? colors.statusDanger : colors.foregroundMuted },
+            {
+              fontVariant: ["tabular-nums"],
+              color: usable === 0 ? colors.statusDanger : colors.foregroundMuted,
+            },
           ]}
           numberOfLines={1}
         >
           {summary}
         </Text>
       </View>
-      <PoolBar theme={theme} accounts={accounts} nextId={marked} compact={compact} onSelect={onSelect} />
+      <PoolBar
+        theme={theme}
+        accounts={accounts}
+        nextId={marked}
+        compact={compact}
+        onSelect={onSelect}
+      />
     </View>
   );
 }
@@ -152,7 +164,9 @@ function PoolBar({
   const colors = theme.colors;
   const pool = accounts.filter((account) => roomTone(account) !== "off");
   const share = pool.length > 0 ? 100 / pool.length : 0;
-  const ranked = pool.map((account) => ({ account, used: usedOf(account) })).sort((a, b) => (b.used ?? -1) - (a.used ?? -1));
+  const ranked = pool
+    .map((account) => ({ account, used: usedOf(account) }))
+    .sort((a, b) => (b.used ?? -1) - (a.used ?? -1));
   const total = ranked.reduce((sum, entry) => sum + ((entry.used ?? 0) * share) / 100, 0);
   const totalTone = total >= 95 ? "out" : total > 70 ? "low" : "room";
   const unknown = ranked.every((entry) => entry.used === null);
@@ -164,7 +178,13 @@ function PoolBar({
           accessibilityRole="progressbar"
           accessibilityLabel="Usage across the pool"
           accessibilityValue={{ min: 0, max: 100, now: Math.round(total) }}
-          style={{ flexDirection: "row", height: 8, borderRadius: 4, backgroundColor: colors.surface2, overflow: "hidden" }}
+          style={{
+            flexDirection: "row",
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: colors.surface2,
+            overflow: "hidden",
+          }}
         >
           {ranked.map(({ account, used }) =>
             used ? (
@@ -199,7 +219,8 @@ function PoolBar({
       <View style={{ alignItems: "flex-end", minWidth: compact ? 56 : 92 }}>
         <Text
           style={{
-            color: pool.length === 0 || unknown ? colors.foregroundMuted : toneColor(theme, totalTone),
+            color:
+              pool.length === 0 || unknown ? colors.foregroundMuted : toneColor(theme, totalTone),
             fontSize: 15,
             fontWeight: "700",
             fontVariant: ["tabular-nums"],
@@ -257,7 +278,11 @@ function PoolName({
       style={({ pressed }) => ({ flexDirection: "row", gap: 4, opacity: pressed ? 0.6 : 1 })}
     >
       <Text
-        style={{ color: next ? colors.accent : colors.foregroundMuted, fontSize: 11, fontWeight: next ? "700" : "500" }}
+        style={{
+          color: next ? colors.accent : colors.foregroundMuted,
+          fontSize: 11,
+          fontWeight: next ? "700" : "500",
+        }}
         numberOfLines={1}
       >
         {next ? "▸ " : ""}
@@ -266,7 +291,12 @@ function PoolName({
       {alone && account.status !== "limited" ? null : (
         <Text
           style={{
-            color: tone === "out" ? colors.statusDanger : tone === "low" ? colors.statusWarning : colors.foregroundMuted,
+            color:
+              tone === "out"
+                ? colors.statusDanger
+                : tone === "low"
+                  ? colors.statusWarning
+                  : colors.foregroundMuted,
             fontSize: 11,
             fontWeight: "600",
             fontVariant: ["tabular-nums"],

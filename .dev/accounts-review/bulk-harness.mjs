@@ -45,8 +45,8 @@ export async function startBulkHarness() {
       server.once('error', reject);
       server.listen(0, '127.0.0.1', resolve);
     });
-    const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE ?? '/nix/store/19n2k7i89gvprmjriygiid1yh1mxy8p7-playwright-core-1.59.1');
-    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/nix/store/flqqsdvs8l0l86zwacyardqfi9ayz3qg-chromium-153.0.8010.52/bin/chromium', timeout: 20_000, env: { ...process.env, FONTCONFIG_FILE: process.env.FONTCONFIG_FILE ?? '/home/theo/Workspace/paseo/.dev/browser-review/fonts.conf' } });
+    const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE ?? 'playwright-core');
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN, timeout: 20_000, env: { ...process.env, FONTCONFIG_FILE: process.env.FONTCONFIG_FILE } });
   } catch (error) {
     try { if (browser) await browser.close(); } finally { await closeServer(); }
     throw error;

@@ -36,6 +36,9 @@ describe("switch log", () => {
     await log.add("agent-1", "Fix checkout", row("b"));
     await log.add("agent-2", null, row("c"));
     expect((await log.list()).map((entry) => entry.row.to)).toEqual(["c", "b"]);
-    expect((await new ActivityLog().list())[1]).toMatchObject({ agentId: "agent-1", agentTitle: "Fix checkout" });
+    expect((await new ActivityLog().list())[1]).toMatchObject({
+      agentId: "agent-1",
+      agentTitle: "Fix checkout",
+    });
   });
 });

@@ -7,7 +7,11 @@ import { findCli, Reopener } from "./reopen";
 const executable = process.platform === "win32" ? "paseo.cmd" : "paseo";
 
 describe("finding the paseo CLI", () => {
-  const saved = { PATH: process.env.PATH, HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+  const saved = {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    USERPROFILE: process.env.USERPROFILE,
+  };
   let root: string | null = null;
 
   afterEach(() => {
@@ -32,11 +36,18 @@ describe("finding the paseo CLI", () => {
 });
 
 describe("reopening an agent", () => {
-  const closeTimeout = { ok: false as const, error: "Timed out closing previous session during refresh", timedOut: false };
+  const closeTimeout = {
+    ok: false as const,
+    error: "Timed out closing previous session during refresh",
+    timedOut: false,
+  };
 
   function reopener(results: Array<Awaited<ReturnType<Reopener["reopen"]>>>) {
     const calls: string[] = [];
-    const r = new Reopener(async (_cli, id) => (calls.push(id), results.shift()!), async () => {});
+    const r = new Reopener(
+      async (_cli, id) => (calls.push(id), results.shift()!),
+      async () => {},
+    );
     r.locate = async () => "/bin/paseo";
     return { r, calls };
   }

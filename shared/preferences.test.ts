@@ -16,7 +16,10 @@ const shipped = z.object({
 describe("preferences", () => {
   it("keeps moving open agents to a new default for preferences saved before the switch existed", () => {
     const saved = shipped.parse({ autoSwitch: false });
-    expect(preferences.schema.parse(saved)).toMatchObject({ autoSwitch: false, moveAgentsOnDefaultChange: true });
+    expect(preferences.schema.parse(saved)).toMatchObject({
+      autoSwitch: false,
+      moveAgentsOnDefaultChange: true,
+    });
     expect(preferences.schema.parse({}).moveAgentsOnDefaultChange).toBe(true);
   });
 

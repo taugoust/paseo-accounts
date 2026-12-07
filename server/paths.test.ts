@@ -19,5 +19,4 @@ describe("data directory", () => {
     process.env.PASEO_HOME = root;
     expect(dataDir()).toBe(join(root, "paseo-accounts"));
   });
-
 });

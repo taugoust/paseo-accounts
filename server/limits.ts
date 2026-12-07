@@ -10,8 +10,19 @@ import type { LimitHit, LimitKind, TurnEvent } from "./adapter";
 const END = String.raw`(?=\s*(?:·|\.|$))`;
 const APOSTROPHE = "['’]";
 const CLAUDE_LIMITS: ReadonlyArray<{ pattern: RegExp; kind: LimitKind }> = [
-  { pattern: new RegExp(`^You${APOSTROPHE}ve hit your (?:session |weekly |Opus |Sonnet |Fable )?limit${END}`, "i"), kind: "window" },
-  { pattern: new RegExp(`^You${APOSTROPHE}ve reached your (?:Fable|Opus|Sonnet|Haiku)(?: [\\w.]{1,10})? limit${END}`), kind: "window" },
+  {
+    pattern: new RegExp(
+      `^You${APOSTROPHE}ve hit your (?:session |weekly |Opus |Sonnet |Fable )?limit${END}`,
+      "i",
+    ),
+    kind: "window",
+  },
+  {
+    pattern: new RegExp(
+      `^You${APOSTROPHE}ve reached your (?:Fable|Opus|Sonnet|Haiku)(?: [\\w.]{1,10})? limit${END}`,
+    ),
+    kind: "window",
+  },
   { pattern: /Claude AI usage limit reached\|\d{9,}/, kind: "window" },
   {
     pattern: new RegExp(
@@ -20,11 +31,23 @@ const CLAUDE_LIMITS: ReadonlyArray<{ pattern: RegExp; kind: LimitKind }> = [
     ),
     kind: "budget",
   },
-  { pattern: new RegExp(`^You${APOSTROPHE}re out of (?:usage credits|extra usage)${END}`, "i"), kind: "budget" },
+  {
+    pattern: new RegExp(`^You${APOSTROPHE}re out of (?:usage credits|extra usage)${END}`, "i"),
+    kind: "budget",
+  },
   { pattern: /^Your org is out of usage\s*·/i, kind: "budget" },
-  { pattern: new RegExp(`^Your seat type doesn${APOSTROPHE}t include (?:usage credits|extra usage|usage)\\b`, "i"), kind: "budget" },
+  {
+    pattern: new RegExp(
+      `^Your seat type doesn${APOSTROPHE}t include (?:usage credits|extra usage|usage)\\b`,
+      "i",
+    ),
+    kind: "budget",
+  },
   { pattern: /^Your usage allocation has been disabled by your admin/i, kind: "budget" },
-  { pattern: new RegExp(`^Your group${APOSTROPHE}s usage limit is set to \\$0`, "i"), kind: "budget" },
+  {
+    pattern: new RegExp(`^Your group${APOSTROPHE}s usage limit is set to \\$0`, "i"),
+    kind: "budget",
+  },
   { pattern: /^Fable(?: [^·\n]{1,40})? requires usage credits\./, kind: "budget" },
 ];
 
@@ -46,7 +69,10 @@ const SYSTEM_ERROR = /^\[System Error\]\s*/;
 const MAX_NOTICE = 400;
 
 function clean(text: string): string {
-  return text.replace(SYSTEM_ERROR, "").replace(/^API Error:\s*/i, "").trim();
+  return text
+    .replace(SYSTEM_ERROR, "")
+    .replace(/^API Error:\s*/i, "")
+    .trim();
 }
 
 /**
@@ -91,9 +117,19 @@ export function detectClaudeLimit(event: TurnEvent, now: Date = new Date()): Lim
 
 /** Kimi Code's own quota-exhausted patterns, plus the rate limits its plan windows report. */
 const KIMI_LIMITS: ReadonlyArray<{ pattern: RegExp; kind: LimitKind }> = [
-  { pattern: /exceeded_current_quota_error|exceeded your current (?:token )?quota/i, kind: "window" },
-  { pattern: /usage limit|limit reached|provider rate limit|rate[_ ]limit|\b429\b/i, kind: "window" },
-  { pattern: /check your account balance|insufficient balance|recharge your account|please recharge|account (?:is )?in arrears/i, kind: "budget" },
+  {
+    pattern: /exceeded_current_quota_error|exceeded your current (?:token )?quota/i,
+    kind: "window",
+  },
+  {
+    pattern: /usage limit|limit reached|provider rate limit|rate[_ ]limit|\b429\b/i,
+    kind: "window",
+  },
+  {
+    pattern:
+      /check your account balance|insufficient balance|recharge your account|please recharge|account (?:is )?in arrears/i,
+    kind: "budget",
+  },
 ];
 
 /** Read from errors only: an ordinary reply that mentions rate limits is not a limit. */
@@ -117,7 +153,12 @@ export function detectApiStyleLimit(event: TurnEvent): LimitHit | null {
 
 export function detectKimiSignOut(event: TurnEvent): string | null {
   for (const text of notices(event, false)) {
-    if (/provider\.auth_error|Provider authentication error|Re-authenticate|try \/login|\b401\b/i.test(text)) return firstLine(text);
+    if (
+      /provider\.auth_error|Provider authentication error|Re-authenticate|try \/login|\b401\b/i.test(
+        text,
+      )
+    )
+      return firstLine(text);
   }
   return null;
 }
@@ -149,7 +190,11 @@ export function detectCopilotLimit(event: TurnEvent): LimitHit | null {
 
 export function detectCopilotSignOut(event: TurnEvent): string | null {
   for (const text of notices(event, false)) {
-    if (/No authentication information found|token found but could not be validated|Authentication required|Not authenticated/i.test(text)) {
+    if (
+      /No authentication information found|token found but could not be validated|Authentication required|Not authenticated/i.test(
+        text,
+      )
+    ) {
       return firstLine(text);
     }
   }
@@ -159,14 +204,16 @@ export function detectCopilotSignOut(event: TurnEvent): string | null {
 export function detectCodexLimit(event: TurnEvent, now: Date = new Date()): LimitHit | null {
   for (const text of notices(event, false)) {
     const match = CODEX_LIMITS.find(({ pattern }) => pattern.test(text));
-    if (match) return { message: firstLine(text), kind: match.kind, resetsAt: parseCodexReset(text, now) };
+    if (match)
+      return { message: firstLine(text), kind: match.kind, resetsAt: parseCodexReset(text, now) };
   }
   return null;
 }
 
 /** A turn that failed because the account's login is no longer valid. */
 export function detectClaudeSignOut(event: TurnEvent): string | null {
-  for (const text of notices(event, true)) if (CLAUDE_SIGNED_OUT.test(firstLine(text))) return firstLine(text);
+  for (const text of notices(event, true))
+    if (CLAUDE_SIGNED_OUT.test(firstLine(text))) return firstLine(text);
   return null;
 }
 
@@ -197,7 +244,13 @@ export function parseClaudeReset(text: string, now: Date): string | null {
   const minute = Number(minuteText ?? 0);
   const timeZone = zone && isTimeZone(zone.trim()) ? zone.trim() : undefined;
   const month = monthName ? MONTHS.indexOf(monthName.toLowerCase()) : -1;
-  return nextOccurrence(now, { month: month >= 0 ? month : null, day: dayText ? Number(dayText) : null, hour, minute, timeZone });
+  return nextOccurrence(now, {
+    month: month >= 0 ? month : null,
+    day: dayText ? Number(dayText) : null,
+    hour,
+    minute,
+    timeZone,
+  });
 }
 
 /** "try again at 3:45 PM" or "try again at Sep 24, 2026 3:45 PM", in the daemon's local time. */
@@ -214,7 +267,12 @@ export function parseCodexReset(text: string, now: Date): string | null {
     const at = new Date(Number(yearText), month, Number(dayText), hour, minute);
     return Number.isNaN(at.getTime()) ? null : at.toISOString();
   }
-  return nextOccurrence(now, { month: month >= 0 ? month : null, day: dayText ? Number(dayText) : null, hour, minute });
+  return nextOccurrence(now, {
+    month: month >= 0 ? month : null,
+    day: dayText ? Number(dayText) : null,
+    hour,
+    minute,
+  });
 }
 
 function to24(hour: number, meridiem: string): number {
@@ -244,11 +302,24 @@ function partsIn(instant: number, timeZone?: string) {
     minute: "numeric",
   }).formatToParts(instant);
   const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
-  return { year: get("year"), month: get("month") - 1, day: get("day"), hour: get("hour") % 24, minute: get("minute") };
+  return {
+    year: get("year"),
+    month: get("month") - 1,
+    day: get("day"),
+    hour: get("hour") % 24,
+    minute: get("minute"),
+  };
 }
 
 /** The UTC instant at which `timeZone`'s wall clock reads the given date and time. */
-function zonedInstant(year: number, month: number, day: number, hour: number, minute: number, timeZone?: string): number {
+function zonedInstant(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  timeZone?: string,
+): number {
   const wall = Date.UTC(year, month, day, hour, minute);
   let guess = wall;
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -262,20 +333,54 @@ function zonedInstant(year: number, month: number, day: number, hour: number, mi
 
 function nextOccurrence(
   now: Date,
-  target: { month: number | null; day: number | null; hour: number; minute: number; timeZone?: string },
+  target: {
+    month: number | null;
+    day: number | null;
+    hour: number;
+    minute: number;
+    timeZone?: string;
+  },
 ): string | null {
   const today = partsIn(now.getTime(), target.timeZone);
   if (target.month !== null && target.day !== null) {
-    let at = zonedInstant(today.year, target.month, target.day, target.hour, target.minute, target.timeZone);
+    let at = zonedInstant(
+      today.year,
+      target.month,
+      target.day,
+      target.hour,
+      target.minute,
+      target.timeZone,
+    );
     if (at < now.getTime() - 60_000) {
-      at = zonedInstant(today.year + 1, target.month, target.day, target.hour, target.minute, target.timeZone);
+      at = zonedInstant(
+        today.year + 1,
+        target.month,
+        target.day,
+        target.hour,
+        target.minute,
+        target.timeZone,
+      );
     }
     return new Date(at).toISOString();
   }
-  let at = zonedInstant(today.year, today.month, today.day, target.hour, target.minute, target.timeZone);
+  let at = zonedInstant(
+    today.year,
+    today.month,
+    today.day,
+    target.hour,
+    target.minute,
+    target.timeZone,
+  );
   if (at <= now.getTime()) {
     const tomorrow = partsIn(now.getTime() + 24 * 3_600_000, target.timeZone);
-    at = zonedInstant(tomorrow.year, tomorrow.month, tomorrow.day, target.hour, target.minute, target.timeZone);
+    at = zonedInstant(
+      tomorrow.year,
+      tomorrow.month,
+      tomorrow.day,
+      target.hour,
+      target.minute,
+      target.timeZone,
+    );
   }
   return new Date(at).toISOString();
 }

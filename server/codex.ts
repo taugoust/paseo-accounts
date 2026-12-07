@@ -34,7 +34,10 @@ class AppServer {
   private stderr = "";
   private closed = false;
   private ending = false;
-  private readonly pending = new Map<number, { resolve(value: unknown): void; reject(error: Error): void }>();
+  private readonly pending = new Map<
+    number,
+    { resolve(value: unknown): void; reject(error: Error): void }
+  >();
   private readonly listeners = new Map<string, Set<(params: Json) => void>>();
   readonly exited: Promise<void>;
 
@@ -63,14 +66,20 @@ class AppServer {
   static async open(env: NodeJS.ProcessEnv, signal?: AbortSignal): Promise<AppServer> {
     const { command, prefix } = await providerCommand("codex");
     signal?.throwIfAborted();
-    const child = spawn(command, [...prefix, "app-server"], { env, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(command, [...prefix, "app-server"], {
+      env,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
     const server = new AppServer(child);
     // Stops the session wherever it is, even while it is still starting.
     signal?.addEventListener("abort", () => server.close(), { once: true });
     try {
       await server.request(
         "initialize",
-        { clientInfo: { name: CLIENT_NAME, title: "Paseo Accounts", version: "1.2.1" }, capabilities: { experimentalApi: false } },
+        {
+          clientInfo: { name: CLIENT_NAME, title: "Paseo Accounts", version: "1.2.1" },
+          capabilities: { experimentalApi: false },
+        },
         60_000,
       );
       server.send({ method: "initialized" });
@@ -180,12 +189,16 @@ class AppServer {
       if (!request) return;
       this.pending.delete(id);
       const error = message.error as { message?: unknown } | undefined;
-      if (error) request.reject(new Error(typeof error.message === "string" ? error.message : "Codex request failed"));
+      if (error)
+        request.reject(
+          new Error(typeof error.message === "string" ? error.message : "Codex request failed"),
+        );
       else request.resolve(message.result);
       return;
     }
     if (typeof message.method === "string") {
-      for (const listener of this.listeners.get(message.method) ?? []) listener((message.params ?? {}) as Json);
+      for (const listener of this.listeners.get(message.method) ?? [])
+        listener((message.params ?? {}) as Json);
     }
   }
 }
@@ -200,7 +213,10 @@ export class CodexAdapter implements FamilyAdapter {
   /** ChatGPT accounts can't decrypt each other's reasoning, so threads stay on their account. */
   readonly portable = false;
   readonly usageSpacingMs = 20_000;
-  private readonly snapshots = new Map<string, { at: number; pending: boolean; value: Promise<Snapshot> }>();
+  private readonly snapshots = new Map<
+    string,
+    { at: number; pending: boolean; value: Promise<Snapshot> }
+  >();
 
   async env(home: string | null): Promise<EnvPatch> {
     if (!home) return { CODEX_HOME: null, CODEX_SQLITE_HOME: null };
@@ -216,7 +232,10 @@ export class CodexAdapter implements FamilyAdapter {
     const { command, prefix } = await providerCommand("codex");
     const result = await run(command, [...prefix, "--version"], { timeoutMs: 30_000 });
     if (result.code === 0) return { ok: true, detail: null };
-    return { ok: false, detail: (result.stderr || result.stdout).trim().split("\n")[0] || `${command} not found` };
+    return {
+      ok: false,
+      detail: (result.stderr || result.stdout).trim().split("\n")[0] || `${command} not found`,
+    };
   }
 
   prepareHome(home: string): Promise<void> {
@@ -235,7 +254,8 @@ export class CodexAdapter implements FamilyAdapter {
   private snapshot(home: string | null, fresh = false): Promise<Snapshot> {
     const key = home ?? "";
     const cached = this.snapshots.get(key);
-    if (cached && (cached.pending || Date.now() - cached.at < (fresh ? 5_000 : 15_000))) return cached.value;
+    if (cached && (cached.pending || Date.now() - cached.at < (fresh ? 5_000 : 15_000)))
+      return cached.value;
     const value = this.readWithDeadline(home).finally(() => {
       const current = this.snapshots.get(key);
       if (current?.value === value) {
@@ -270,12 +290,22 @@ export class CodexAdapter implements FamilyAdapter {
     const server = await AppServer.open(spawnEnv(await this.env(home)), signal);
     try {
       const account = ((await server.request("account/read", {})) ?? {}) as Json;
-      const details = account.account as { type?: unknown; email?: unknown; planType?: unknown } | null;
+      const details = account.account as {
+        type?: unknown;
+        email?: unknown;
+        planType?: unknown;
+      } | null;
       const fetchedAt = new Date().toISOString();
       if (!details || details.type !== "chatgpt") {
         const signedIn = Boolean(details);
         return {
-          identity: { signedIn, email: null, plan: signedIn ? "API key" : null, organization: null, identity: null },
+          identity: {
+            signedIn,
+            email: null,
+            plan: signedIn ? "API key" : null,
+            organization: null,
+            identity: null,
+          },
           usage: {
             fetchedAt,
             windows: [],
@@ -291,9 +321,13 @@ export class CodexAdapter implements FamilyAdapter {
       let accountId: string | null = null;
       try {
         // Background reads skip the reset-credit detail lookup; the count still comes back.
-        let limits = (await server.request("account/rateLimits/read", { excludeResetCreditDetails: true })) as Json;
+        let limits = (await server.request("account/rateLimits/read", {
+          excludeResetCreditDetails: true,
+        })) as Json;
         if (resetCount(limits.rateLimitResetCredits) > 0) {
-          limits = (await server.request("account/rateLimits/read", {}).catch(() => limits)) as Json;
+          limits = (await server
+            .request("account/rateLimits/read", {})
+            .catch(() => limits)) as Json;
         }
         accountId = typeof limits.accountId === "string" ? limits.accountId : null;
         usage = {
@@ -304,7 +338,13 @@ export class CodexAdapter implements FamilyAdapter {
           resets: parseResetCredits(limits.rateLimitResetCredits),
         };
       } catch (error) {
-        usage = { fetchedAt, windows: [], error: error instanceof Error ? error.message : String(error), cached: false, resets: null };
+        usage = {
+          fetchedAt,
+          windows: [],
+          error: error instanceof Error ? error.message : String(error),
+          cached: false,
+          resets: null,
+        };
       }
       return {
         identity: {
@@ -314,7 +354,11 @@ export class CodexAdapter implements FamilyAdapter {
           organization: null,
           // The ChatGPT account (workspace) ID tells a personal plan from a Team workspace on the same
           // email; without it, fall back to email plus plan so those two still stay distinct.
-          identity: accountId ? `chatgpt|${accountId}` : email ? `chatgpt-email|${email.toLowerCase()}|${plan ?? "unknown"}` : null,
+          identity: accountId
+            ? `chatgpt|${accountId}`
+            : email
+              ? `chatgpt-email|${email.toLowerCase()}|${plan ?? "unknown"}`
+              : null,
         },
         usage,
       };
@@ -353,7 +397,9 @@ export class CodexAdapter implements FamilyAdapter {
         { idempotencyKey: randomUUID() },
         60_000,
       )) as { outcome?: unknown };
-      const after = (await server.request("account/rateLimits/read", { excludeResetCreditDetails: true }).catch(() => null)) as Json | null;
+      const after = (await server
+        .request("account/rateLimits/read", { excludeResetCreditDetails: true })
+        .catch(() => null)) as Json | null;
       const left = after ? resetCount(after.rateLimitResetCredits) : null;
       return readConsumeReply(reply?.outcome, left);
     } catch (error) {
@@ -396,9 +442,15 @@ class CodexLogin extends ProgressEmitter implements LoginHandle {
     server.on("account/login/completed", (params) => {
       if (this.loginId && params.loginId && params.loginId !== this.loginId) return;
       if (params.success === true) this.settle({ ok: true, message: null });
-      else this.settle({ ok: false, message: friendlyCodexError(typeof params.error === "string" ? params.error : null) });
+      else
+        this.settle({
+          ok: false,
+          message: friendlyCodexError(typeof params.error === "string" ? params.error : null),
+        });
     });
-    void server.exited.then(() => this.settle({ ok: false, message: "Codex stopped before sign-in finished." }));
+    void server.exited.then(() =>
+      this.settle({ ok: false, message: "Codex stopped before sign-in finished." }),
+    );
     void this.begin(method);
   }
 
@@ -417,10 +469,16 @@ class CodexLogin extends ProgressEmitter implements LoginHandle {
             "If the page says device codes are off, turn on “device code login” in ChatGPT → Settings → Security, or use the browser option.",
         });
       } else {
-        this.update({ step: "waiting", url: typeof result.authUrl === "string" ? result.authUrl : null });
+        this.update({
+          step: "waiting",
+          url: typeof result.authUrl === "string" ? result.authUrl : null,
+        });
       }
     } catch (error) {
-      this.settle({ ok: false, message: friendlyCodexError(error instanceof Error ? error.message : String(error)) });
+      this.settle({
+        ok: false,
+        message: friendlyCodexError(error instanceof Error ? error.message : String(error)),
+      });
     }
   }
 
@@ -431,7 +489,8 @@ class CodexLogin extends ProgressEmitter implements LoginHandle {
   cancel(): void {
     if (this.done) return;
     const loginId = this.loginId;
-    if (loginId) void this.server.request("account/login/cancel", { loginId }, 5_000).catch(() => undefined);
+    if (loginId)
+      void this.server.request("account/login/cancel", { loginId }, 5_000).catch(() => undefined);
     setTimeout(() => this.settle({ ok: false, message: "Sign-in was canceled." }), 300);
   }
 }
@@ -441,7 +500,8 @@ function friendlyCodexError(message: string | null): string {
   if (/device code login is not enabled/i.test(message)) {
     return "Device-code sign-in is turned off for this ChatGPT account. Turn on “device code login” in ChatGPT → Settings → Security, or sign in with the browser option.";
   }
-  if (/not completed|timed out/i.test(message)) return "Sign-in timed out or was closed. Try again.";
+  if (/not completed|timed out/i.test(message))
+    return "Sign-in timed out or was closed. Try again.";
   return message;
 }
 
@@ -458,14 +518,20 @@ export function parseRateLimits(snapshot: unknown): UsageWindow[] {
   const record = snapshot as Json;
   const windows: UsageWindow[] = [];
   for (const key of ["primary", "secondary"] as const) {
-    const window = record[key] as { usedPercent?: unknown; windowDurationMins?: unknown; resetsAt?: unknown } | null;
+    const window = record[key] as {
+      usedPercent?: unknown;
+      windowDurationMins?: unknown;
+      resetsAt?: unknown;
+    } | null;
     if (!window || typeof window.usedPercent !== "number") continue;
-    const minutes = typeof window.windowDurationMins === "number" ? window.windowDurationMins : null;
+    const minutes =
+      typeof window.windowDurationMins === "number" ? window.windowDurationMins : null;
     windows.push({
       id: key,
       label: windowLabel(minutes),
       usedPercent: window.usedPercent,
-      resetsAt: typeof window.resetsAt === "number" ? new Date(window.resetsAt * 1000).toISOString() : null,
+      resetsAt:
+        typeof window.resetsAt === "number" ? new Date(window.resetsAt * 1000).toISOString() : null,
     });
   }
   return windows;
@@ -482,13 +548,16 @@ export function parseResetCredits(summary: unknown): ResetOffer | null {
   if (available === 0) return null;
   const credits = (summary as { credits?: unknown }).credits;
   const usable = (Array.isArray(credits) ? credits : []).filter(
-    (credit): credit is Json => Boolean(credit) && typeof credit === "object" && (credit as Json).status === "available",
+    (credit): credit is Json =>
+      Boolean(credit) && typeof credit === "object" && (credit as Json).status === "available",
   );
   const expiring = usable
     .map((credit) => (typeof credit.expiresAt === "number" ? credit.expiresAt : null))
     .filter((at): at is number => at !== null)
     .sort((a, b) => a - b);
-  const title = usable.map((credit) => credit.title).find((value): value is string => typeof value === "string" && value.trim() !== "");
+  const title = usable
+    .map((credit) => credit.title)
+    .find((value): value is string => typeof value === "string" && value.trim() !== "");
   return {
     available,
     // Codex decides at redeem time (it answers "nothing to reset" when the limits aren't used up).
@@ -516,6 +585,10 @@ export function readConsumeReply(outcome: unknown, left: number | null): RedeemR
     case "alreadyRedeemed":
       return { outcome: "already_used", message: `That reset was already used${leftText}.`, left };
     default:
-      return { outcome: "error", message: "Codex sent an unexpected reply. Refresh usage before trying again.", left };
+      return {
+        outcome: "error",
+        message: "Codex sent an unexpected reply. Refresh usage before trying again.",
+        left,
+      };
   }
 }

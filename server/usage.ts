@@ -32,7 +32,9 @@ export function showLimit(usage: Usage, resetsAt: string | null): Usage {
   if (match < 0) return usage;
   return {
     ...usage,
-    windows: usage.windows.map((window, index) => (index === match ? { ...window, usedPercent: Math.max(100, window.usedPercent) } : window)),
+    windows: usage.windows.map((window, index) =>
+      index === match ? { ...window, usedPercent: Math.max(100, window.usedPercent) } : window,
+    ),
   };
 }
 

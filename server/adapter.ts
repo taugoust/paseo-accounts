@@ -1,7 +1,4 @@
-import type {
-  PluginHookContext,
-  PluginTurnOutcome,
-} from "@getpaseo/plugin/server";
+import type { PluginHookContext, PluginTurnOutcome } from "@getpaseo/plugin/server";
 import type { Family, LoginMethod, LoginStep, Usage } from "../shared/model";
 import type { RedeemOutcome } from "../shared/rpc";
 
@@ -10,9 +7,7 @@ import type { RedeemOutcome } from "../shared/rpc";
  * `@getpaseo/plugin` to plugins, and an npm install has no devDependencies to resolve it from.
  */
 export type AgentTimelineItem = Awaited<
-  ReturnType<
-    ReturnType<PluginHookContext["paseo"]["agents"]["ref"]>["timeline"]["refetch"]
-  >
+  ReturnType<ReturnType<PluginHookContext["paseo"]["agents"]["ref"]>["timeline"]["refetch"]>
 >["entries"][number]["item"];
 
 /** A provider's answer to a redeem request. */
@@ -122,7 +117,10 @@ export function spawnEnv(patch: EnvPatch): NodeJS.ProcessEnv {
 }
 
 /** Applies `patch` to a session's launch override map. */
-export function applyEnv(patch: EnvPatch, requestEnv: Record<string, string>): Record<string, string> {
+export function applyEnv(
+  patch: EnvPatch,
+  requestEnv: Record<string, string>,
+): Record<string, string> {
   const env = { ...requestEnv };
   for (const [key, value] of Object.entries(patch)) {
     if (value === null) delete env[key];
@@ -133,7 +131,13 @@ export function applyEnv(patch: EnvPatch, requestEnv: Record<string, string>): R
 
 /** Shared helper for login handles: progress state plus listeners. */
 export class ProgressEmitter {
-  progress: LoginProgress = { step: "starting", url: null, codeUrl: null, userCode: null, message: null };
+  progress: LoginProgress = {
+    step: "starting",
+    url: null,
+    codeUrl: null,
+    userCode: null,
+    message: null,
+  };
   private readonly listeners = new Set<(progress: LoginProgress) => void>();
 
   onProgress(listener: (progress: LoginProgress) => void): void {
