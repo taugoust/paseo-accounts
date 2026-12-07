@@ -13,7 +13,7 @@ pkgs.buildNpmPackage {
   PASEO_NIX_ROOT = "${paseo}/lib/paseo";
   PASEO_PLUGIN_COMPILER = "${paseo}/lib/paseo/packages/server/dist/server/server/plugins/compiler.js";
   PASEO_NPM_CACHE = paseo.npmDeps;
-  PLAYWRIGHT_CORE = "${pkgs.playwright-driver}/lib/node_modules/playwright-core";
+  PLAYWRIGHT_CORE = "${pkgs.playwright-driver}";
   CHROMIUM_BIN = "${pkgs.chromium}/bin/chromium";
   FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
   buildPhase = ''
