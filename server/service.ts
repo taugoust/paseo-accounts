@@ -236,7 +236,7 @@ export class Service {
   /** Remember the plugin's SDK connection for background work (cleanup, failover). */
   attach(paseo: PaseoApi): void {
     this.paseo ??= paseo;
-    this.reopener.attach?.(paseo);
+    this.reopener.attach(paseo);
   }
 
   /** The family whose accounts an agent runs on. Pi agents on claude-bridge run on Claude Code's. */

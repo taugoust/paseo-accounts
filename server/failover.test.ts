@@ -150,7 +150,7 @@ async function setUp(state: Partial<StoredState>, hit: () => LimitHit, options: 
       context,
     );
   const reopener = {
-    locate: async () => "/usr/local/bin/paseo",
+    attach: () => {},
     reopen: async (id: string) => {
       reopened.push(id);
       await reopenedSession();
@@ -517,7 +517,7 @@ describe("forking to the other provider", () => {
         resolve: async () => ({ claude: "claude" as const, codex: "codex" as const }),
       } as unknown as FamilyResolver,
       {
-        locate: async () => "/usr/local/bin/paseo",
+        attach: () => {},
         reopen: async () => ({ ok: true as const }),
       } as unknown as Reopener,
     );
@@ -900,7 +900,7 @@ describe("forking further down the provider order", () => {
         resolve: async () => ({ claude: "claude", codex: "codex", kimi: "kimi", pi: "pi" }),
       } as unknown as FamilyResolver,
       {
-        locate: async () => "/usr/local/bin/paseo",
+        attach: () => {},
         reopen: async () => ({ ok: true as const }),
       } as unknown as Reopener,
     );
@@ -1084,7 +1084,7 @@ describe("changing the default account", () => {
         resolve: async () => ({ claude: "claude" as const, codex: "codex" as const }),
       } as unknown as FamilyResolver,
       {
-        locate: async () => "/usr/local/bin/paseo",
+        attach: () => {},
         reopen: async (id: string) => {
           reopened.push(id);
           const provider = agents.find((agent) => agent.id === id)?.provider;

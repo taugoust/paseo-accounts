@@ -101,7 +101,7 @@ async function setUp(
     store,
     { resolve: async () => ({ pi: "pi" as const }) } as unknown as FamilyResolver,
     {
-      locate: async () => "/usr/local/bin/paseo",
+      attach: () => {},
       reopen: async (id: string) => {
         reopened.push(id);
         await open(id, "refresh");
