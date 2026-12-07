@@ -1,0 +1,25 @@
+{
+  pkgs,
+  src,
+  paseo,
+}:
+pkgs.buildNpmPackage {
+  pname = "paseo-accounts-tests";
+  version = "1.0.4";
+  inherit src;
+  nodejs = pkgs.nodejs_24;
+  npmDepsHash = "sha256-aZC/l/o7iLc7jGlW10dYdwBMu7xzVVoyZuI4kIdQTJ0=";
+  dontNpmBuild = true;
+  PASEO_PLUGIN_COMPILER = "${paseo}/lib/paseo/packages/server/dist/server/server/plugins/compiler.js";
+  buildPhase = ''
+    runHook preBuild
+    export HOME="$TMPDIR/home"
+    mkdir -p "$HOME"
+    npm test -- --maxWorkers=2
+    node --experimental-strip-types --test test/*.test.mjs test/compiled-*.mjs
+    runHook postBuild
+  '';
+  installPhase = ''
+    touch "$out"
+  '';
+}

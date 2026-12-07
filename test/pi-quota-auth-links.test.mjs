@@ -5,13 +5,14 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
-const compiler='/nix/store/0ja39zawk3hix1rkfqzm5qrlsjzqlgih-paseo-0.14.0/lib/paseo/packages/server/dist/server/server/plugins/compiler.js';
+const compiler=process.env.PASEO_PLUGIN_COMPILER;
+assert.ok(compiler,'PASEO_PLUGIN_COMPILER must identify the installed host compiler');
 const require=createRequire(compiler);
 test('quota auth accepts managed links but rejects unsafe targets and broken links',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'quota-auth-links-'));
  try {
   const bundle=join(dir,'quota.mjs');
-  await require('esbuild').build({entryPoints:[new URL('../server/pi-quota.ts',import.meta.url).pathname],outfile:bundle,bundle:true,platform:'node',format:'esm',packages:'external',alias:{'@getpaseo/plugin/shared':'/nix/store/0ja39zawk3hix1rkfqzm5qrlsjzqlgih-paseo-0.14.0/lib/paseo/packages/plugin/dist/shared/index.js'}});
+  await require('esbuild').build({entryPoints:[new URL('../server/pi-quota.ts',import.meta.url).pathname],outfile:bundle,bundle:true,platform:'node',format:'esm',packages:'external',alias:{'@getpaseo/plugin/shared':require.resolve('@getpaseo/plugin/shared')}});
   const {readQuotaAuthData}=await import(pathToFileURL(bundle));
   const target=join(dir,'private.json'), link=join(dir,'auth.json');
   await writeFile(target,JSON.stringify({openai:{type:'oauth',access:'test-openai',expires:Date.now()+60000},'openai-codex':{type:'oauth',access:'test-codex',expires:Date.now()+60000}}),{mode:0o600});
