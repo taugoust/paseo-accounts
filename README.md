@@ -222,11 +222,12 @@ paseo plugin logs paseo-accounts
 ```
 
 With Nix, run `nix fmt` to format the repository with treefmt (Prettier, nixfmt and
-ShellCheck). Prettier uses a print width of 100. Run
-`nix build .#checks.x86_64-linux.format .#checks.x86_64-linux.tests` to check formatting
-and run all Vitest, Node and compiled browser suites. The tests use the pinned Paseo
-compiler and Nix browser dependencies without an installed daemon or network access.
-The format check is also available on aarch64 Linux and macOS. Tests run on Linux only.
+ShellCheck). Prettier uses a print width of 100. Run `nix flake check` before every PR
+for formatting, typechecking and the compiler-independent Vitest suites. Before moving
+to main, run `nix build .#releaseChecks.<system>.<name>` for each release check; `tests`
+runs all Vitest, Node and compiled browser suites against the pinned Paseo compiler
+and Nix browser dependencies, without an installed daemon or network access. The
+format check is available on Linux and macOS; typechecking and tests run on Linux only.
 
 Code layout:
 

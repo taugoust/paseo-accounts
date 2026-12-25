@@ -35,7 +35,16 @@
         {
           format = (treefmtFor system).config.build.check self;
         }
-        // nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-linux" system) {
+        // nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-linux" system) (
+          import ./nix/fast-checks.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            src = self;
+          }
+        )
+      );
+      releaseChecks = forAllSystems (
+        system:
+        nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-linux" system) {
           tests = import ./nix/tests.nix {
             pkgs = nixpkgs.legacyPackages.${system};
             src = self;
