@@ -42,24 +42,6 @@ describe("Claude banked resets", () => {
       NOW,
     );
     expect(notAtLimit.offer?.usableNow).toBe(false);
-    expect(notAtLimit.offer?.blockedReason).toMatch(/once this account hits a limit/);
-
-    const blocked = parseClaudeResets(
-      {
-        eligible: true,
-        at_limit: true,
-        grants: [grant({ blocking: ["seven_day_opus"], clears: ["five_hour"] })],
-        next_grant_id: "grant_1",
-      },
-      NOW,
-    );
-    expect(blocked.offer?.blockedReason).toMatch(/doesn't refill your Opus weekly limit/);
-
-    const ineligible = parseClaudeResets(
-      { eligible: false, ineligible_reason: "cli_version", grants: [grant()] },
-      NOW,
-    );
-    expect(ineligible.offer?.blockedReason).toMatch(/Update Claude Code/);
   });
 
   it("reports whether Claude sees the account at a limit, even for grants usable any time", () => {

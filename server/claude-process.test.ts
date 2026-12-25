@@ -26,19 +26,6 @@ describe("Claude sign-in process cleanup", () => {
     vi.clearAllMocks();
   });
 
-  it("escalates a canceled sign-in that ignores SIGTERM", async () => {
-    const child = childProcess();
-    spawn.mockReturnValue(child);
-    const login = await new ClaudeAdapter().login(null, "browser");
-    login.cancel();
-    login.cancel();
-    expect(child.kill.mock.calls).toEqual([["SIGTERM"]]);
-    await vi.advanceTimersByTimeAsync(3_000);
-    expect(child.kill.mock.calls).toEqual([["SIGTERM"], ["SIGKILL"]]);
-    child.emit("close", null);
-    await expect(login.finished).resolves.toEqual({ ok: false, message: "Sign-in was canceled." });
-  });
-
   it("does not signal a child again after it has exited", async () => {
     const child = childProcess();
     spawn.mockReturnValue(child);

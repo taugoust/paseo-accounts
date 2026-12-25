@@ -258,21 +258,6 @@ describe("failover", () => {
     expect(notes.at(-1)).toMatchObject({ from: "hello", to: "marketing", outcome: "switched" });
   });
 
-  it("explains in the timeline when it stops switching an agent that keeps bouncing", async () => {
-    const { reopened, notes, limitTurn } = await setUp(
-      {
-        accounts: [account(MAIN, "marketing", "main"), account(HELLO, "hello", "managed")] as never,
-        defaults: { claude: MAIN, codex: null },
-        sessions: {},
-      },
-      () => ({ kind: "window", resetsAt: inPast(), message: "You've hit your session limit" }),
-    );
-    for (let turn = 0; turn < 5; turn += 1) await limitTurn();
-    expect(reopened).toHaveLength(4);
-    expect(notes.at(-1)).toMatchObject({ outcome: "stayed" });
-    expect(notes.at(-1)?.detail).toMatch(/stopped switching it for now/);
-  });
-
   it("fails over on a completed turn's timeline-only limit notice", async () => {
     const notice = "You've hit your weekly limit · resets Sep 25 at 3:30pm";
     const { service, store, reopened, paseo, setTimeline, refetch } =

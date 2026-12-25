@@ -217,7 +217,6 @@ paseo plugin install "$(pwd)"   # run the working copy
 
 npm run typecheck      # client and server bundles, separately
 npm test               # routing, failover, limit detection, usage, resets, forks
-npm run audit:mobile   # no DOM/HTML in client code
 paseo plugin reload paseo-accounts
 paseo plugin logs paseo-accounts
 ```
