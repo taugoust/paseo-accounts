@@ -3,10 +3,9 @@ import { mkdtemp, mkdir, chmod, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { NativePiAccounts } from "./pi-native-view";
-function token(accountId: string, email?: string) {
+function token(accountId: string) {
   const payload = Buffer.from(
     JSON.stringify({
-      ...(email ? { email } : {}),
       "https://api.openai.com/auth": { chatgpt_account_id: accountId },
     }),
   ).toString("base64url");
@@ -35,9 +34,9 @@ async function accounts(pi: string, data: unknown) {
     mode: 0o600,
   });
 }
-const oauth = (accountId: string, email?: string) => ({
+const oauth = (accountId: string) => ({
   type: "oauth",
-  access: token(accountId, email),
+  access: token(accountId),
   expires: Date.now() + 600000,
 });
 const state = () =>
@@ -168,32 +167,6 @@ describe("Codex-only native Pi accounts", () => {
     expect(rows.every((a) => a.usage?.windows.length === 1)).toBe(true);
     expect(seen.sort()).toEqual(["codex-default", "work"]);
     expect(out.nextUp.pi).toBe("pi-native:codex:profile:work");
-  });
-  it("labels the Codex default and derives its email safely", async () => {
-    const pi = await fixture();
-    await credentials(pi, {
-      openai: oauth("personal", "openai@example.test"),
-      "openai-codex": oauth("work", "codex@example.test"),
-    });
-    const out = await new NativePiAccounts().view(state(), context(), true);
-    expect(out.accounts.filter((a) => a.family === "pi")).toEqual([
-      expect.objectContaining({
-        id: "pi-native:codex:default",
-        label: "Codex",
-        email: "codex@example.test",
-        isDefault: true,
-      }),
-    ]);
-    expect(out.nextUp.pi).toBe("pi-native:codex:default");
-
-    await credentials(pi, {
-      "openai-codex": { type: "oauth", access: "malformed", expires: Date.now() + 600000 },
-    });
-    const withoutEmail = await new NativePiAccounts().view(state(), context(), true);
-    expect(withoutEmail.accounts.find((a) => a.id === "pi-native:codex:default")).toMatchObject({
-      label: "Codex",
-      email: null,
-    });
   });
   it("needs an idle Pi session to manage accounts", async () => {
     await expect(

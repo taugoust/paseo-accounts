@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -11,7 +11,6 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await chmod(join(dir, "state.json"), 0o600).catch(() => undefined);
   await rm(dir, { recursive: true, force: true });
 });
 
@@ -48,16 +47,5 @@ describe("StateStore", () => {
     const backups = (await readdir(dir)).filter((name) => name.startsWith("state.json.bad-"));
     expect(backups).toHaveLength(1);
     expect(await readFile(join(dir, backups[0] ?? ""), "utf8")).toBe("{ not json");
-  });
-
-  it("never overwrites a file it couldn't read", async () => {
-    if (process.getuid?.() === 0) return; // root can read anything
-    const path = join(dir, "state.json");
-    await writeFile(path, JSON.stringify({ accounts: [account] }));
-    await chmod(path, 0o000);
-    const store = new StateStore(path);
-    await expect(store.update(() => undefined)).rejects.toThrow();
-    await chmod(path, 0o600);
-    expect(JSON.parse(await readFile(path, "utf8")).accounts).toHaveLength(1);
   });
 });

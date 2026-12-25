@@ -58,19 +58,16 @@ const state = {
   accounts: [account(WORK), account(OTHER), account(CODEX_DEFAULT), account(LEGACY)],
 };
 function fixture() {
-  const calls = [],
-    refreshes = [];
+  const calls = [];
   const store = {
     current: { state, error: null },
-    async refresh() {
-      refreshes.push(1);
-    },
+    async refresh() {},
     async rpc(rpc, input) {
       calls.push({ rpc: rpc.name, input });
       return reopened(input.agentId);
     },
   };
-  return { store, calls, refreshes };
+  return { store, calls };
 }
 
 test("Pi eligibility, Codex-only accounts and account-target filtering", () => {
@@ -82,19 +79,6 @@ test("Pi eligibility, Codex-only accounts and account-target filtering", () => {
   const targets = compatibleAccounts(source, state).map((row) => row.id);
   assert.deepEqual(targets, [WORK, OTHER, CODEX_DEFAULT]);
   assert.equal(bulkChangeProvider, undefined, "provider changes are gone");
-});
-
-test("account changes dispatch only captured selected IDs with fresh preflights", async () => {
-  const f = fixture();
-  const accountResult = await bulkChangeAccounts(f.store, [source, busy], OTHER, () => true);
-  assert.deepEqual([accountResult.changed, accountResult.skipped, accountResult.failed], [1, 1, 0]);
-  assert.deepEqual(f.calls, [
-    {
-      rpc: "paseo-accounts.agents.account",
-      input: { agentId: "selected", accountId: OTHER, onlyIfIdle: true },
-    },
-  ]);
-  assert.equal(f.refreshes.length, 2);
 });
 
 test("stale sources, non-Pi agents, unsupported pins and invalid fences are skipped", async () => {

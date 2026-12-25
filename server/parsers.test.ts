@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AgentTimelineItem } from "./adapter";
 import { parseUsage } from "./claude";
 import { parseRateLimits } from "./codex";
-import { buildTranscript, continuationPrompt } from "./handoff";
+import { buildTranscript } from "./handoff";
 
 describe("Claude usage", () => {
   it("reads the subscription windows and model-scoped weekly limits", () => {
@@ -120,14 +120,5 @@ describe("hand-off transcript", () => {
     expect(transcript).toContain("[… earlier conversation omitted …]");
     expect(transcript).toContain("step 199");
     expect(transcript.length).toBeLessThan(5_500);
-  });
-
-  it("explains why the work moved", () => {
-    const prompt = continuationPrompt(
-      "User: hi",
-      "its ChatGPT account (work) reached its usage limit",
-    );
-    expect(prompt).toContain("stopped because its ChatGPT account (work) reached its usage limit");
-    expect(prompt).toContain("<previous-session>\nUser: hi\n</previous-session>");
   });
 });

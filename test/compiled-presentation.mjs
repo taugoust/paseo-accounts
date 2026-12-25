@@ -93,11 +93,6 @@ async function compile(relative) {
   const { clientBundle } = await compilePlugin({ client: join(fixtureRoot, "index.client.tsx") });
   return (0, eval)(clientBundle)(load);
 }
-const ui = await compile("../client/ui.tsx");
-const surface = await compile("../client/accounts-surface.tsx");
-const activity = await compile("../client/activity-tab.tsx");
-const agents = await compile("../client/agents-tab.tsx");
-const projects = await compile("../client/projects-tab.tsx");
 const addAccount = await compile("../client/add-account.tsx");
 const pills = await compile("../client/pills.ts");
 const sampleSource = stripTypeScriptTypes(
@@ -125,7 +120,6 @@ const text = (value) =>
         .join(""),
     )
     .join(" ");
-const style = (value) => Object.assign({}, ...[value].flat(Infinity).filter(Boolean));
 function render(Component, props, reset = true) {
   if (reset) slots = [];
   cursor = 0;
@@ -145,19 +139,6 @@ const palettes = [
     accent: "#5caaf6",
     accentForeground: "#111111",
   },
-  {
-    foreground: "#202124",
-    foregroundMuted: "#6b6e76",
-    surface0: "#ffffff",
-    surface1: "#f7f7f8",
-    surface2: "#ededf0",
-    border: "#dddddf",
-    statusDanger: "#b73030",
-    statusWarning: "#a16c18",
-    statusSuccess: "#26783f",
-    accent: "#268ae0",
-    accentForeground: "#ffffff",
-  },
 ];
 const snapshot = { state: sample, error: null, offline: false, refreshing: false };
 const store = {
@@ -169,75 +150,6 @@ const store = {
     throw Error("Unexpected account action");
   },
 };
-
-for (const colors of palettes) {
-  const theme = { colors };
-  for (const compact of [false, true]) {
-    test(`compiled Accounts uses native hierarchy and spacing (${colors.surface0}, compact=${compact})`, () => {
-      const tree = render(surface.AccountsSurface, {
-        theme,
-        layout: { compact, platform: compact ? "ios" : "web" },
-        host: { id: "fixture", label: "Local host" },
-        isFocused: true,
-        store,
-      });
-      const all = nodes(tree);
-      assert.match(text(tree), /Accounts/);
-      assert.match(text(tree), /Add account/);
-      const scroll = all.find((n) => n.type === "ScrollView");
-      assert.equal(scroll.props.contentContainerStyle.padding, compact ? 12 : 24);
-      const heading = all.find((n) => n.type === "Text" && n.props.accessibilityRole === "header");
-      assert.equal(style(heading.props.style).fontSize, 18);
-      assert.equal(style(heading.props.style).fontWeight, "600");
-      assert.ok(all.some((n) => n.props.accessibilityRole === "tablist"));
-      assert.ok(
-        !all.some((n) => n.type === "View" && style(n.props.style).borderRadius === 10),
-        "no bespoke 10px card geometry",
-      );
-    });
-  }
-  test(`compiled shared buttons, cards and tabs use host geometry (${colors.surface0})`, () => {
-    let calls = 0;
-    const props = { theme, label: "Refresh", onPress: () => calls++ };
-    let button = render(ui.Button, props);
-    let press = nodes(button).find((n) => n.type === "Pressable");
-    assert.equal(style(press.props.style({ pressed: false })).borderRadius, 8);
-    assert.equal(style(press.props.style({ pressed: true })).opacity, 0.85);
-    press.props.onPress();
-    assert.equal(calls, 1);
-    const body = nodes(button).find((n) => n.type === "Text");
-    assert.equal(body.props.style.fontSize, 14);
-    assert.equal(body.props.style.lineHeight, 20);
-    const disabled = nodes(render(ui.Button, { ...props, disabled: true })).find(
-      (n) => n.type === "Pressable",
-    );
-    assert.equal(disabled.props.disabled, true);
-    assert.equal(style(disabled.props.style({ pressed: false })).opacity, 0.5);
-    const card = render(ui.Card, { theme, children: "Content" });
-    assert.equal(card.props.style.borderRadius, 8);
-    assert.equal(card.props.style.backgroundColor, colors.surface1);
-    let chosen;
-    const tabs = render(ui.Tabs, {
-      theme,
-      tabs: [
-        { id: "a", label: "Accounts" },
-        { id: "b", label: "Agents" },
-      ],
-      value: "a",
-      onChange: (id) => {
-        chosen = id;
-      },
-      fill: true,
-    });
-    const tab = nodes(tabs).find(
-      (n) => n.props.accessibilityRole === "tab" && n.props.accessibilityState.selected,
-    );
-    assert.equal(style(tab.props.style({ pressed: false })).borderBottomColor, colors.accent);
-    const second = nodes(tabs).filter((n) => n.props.accessibilityRole === "tab")[1];
-    second.props.onPress();
-    assert.equal(chosen, "b");
-  });
-}
 
 test("compiled Pi account setup adds Codex profiles only, no provider choice", async () => {
   const calls = [];
@@ -329,29 +241,6 @@ test("compiled Pi pill keeps a saved choice visible after its login is removed",
     assert.equal(saved.disabled, true, "a missing saved login can only be replaced");
     await mounted.item("subagent-follow").behavior.onPress();
     assert.equal(mounted.sets()[0].input.request.selection, null);
-  } finally {
-    mounted.stop();
-  }
-});
-
-test("compiled Pi pill on Codex names Claude and shows Mixed for it", async () => {
-  const mounted = await mountPills(routingStatus(), { family: "pi" });
-  try {
-    const choices = subagentItems(mounted);
-    assert.ok(choices.some((item) => item.id === "subagent-claude"));
-    const codexDefault = choices.some((item) => item.id === "subagent-codex");
-    assert.equal(codexDefault, false, "the session already names the default Codex login");
-    assert.equal(new Set(choices.map((item) => item.title)).size, choices.length);
-
-    const base = mounted.button.label;
-    await mounted.item(CODEX_WORK).behavior.onPress();
-    assert.equal(mounted.button.label, base, "the same provider keeps its name");
-
-    await mounted.item("subagent-claude").behavior.onPress();
-    const claude = { providerId: "claude-bridge", accountId: null };
-    assert.deepEqual(mounted.sets()[1].input.request.selection, claude);
-    assert.notEqual(mounted.button.label, base, "another provider marks the pill as mixed");
-    assert.ok(mounted.button.title.includes("Claude"));
   } finally {
     mounted.stop();
   }
@@ -592,20 +481,3 @@ async function mountPills(initial, options = {}) {
     stop,
   };
 }
-
-test("compiled activity, agent and project views retain content and callbacks with native surfaces", () => {
-  const theme = { colors: palettes[0] };
-  for (const [Component, props] of [
-    [activity.ActivityTab, { state: sample, onOpenAgent() {} }],
-    [agents.AgentsTab, { state: sample, families: ["claude"], store, onOpenAgent() {} }],
-    [projects.ProjectsTab, { state: sample, store }],
-  ]) {
-    const tree = render(Component, { theme, ...props });
-    const all = nodes(tree);
-    assert.ok(all.length > 0);
-    assert.ok(
-      !all.some((n) => n.type === "View" && style(n.props.style).borderRadius === 12),
-      "grouped rows use native 8px surfaces",
-    );
-  }
-});

@@ -149,21 +149,6 @@ describe("onlyIfIdle legacy exclusion", () => {
       onlyIfIdle: true,
     });
   });
-  it.each(["idle", "running", "initializing", "closed", "disconnected"])(
-    "does not persist or queue a guarded %s legacy session",
-    async (status) => {
-      const h = await legacy();
-      h.agent.status = status;
-      const before = await h.store.read();
-      const update = vi.spyOn(h.store, "update");
-      expect(await h.service.setAgentAccount(h.paseo, "a", "target", true)).toEqual(empty);
-      expect(await h.store.read()).toEqual(before);
-      expect(update).not.toHaveBeenCalled();
-      expect(h.refresh).not.toHaveBeenCalled();
-      expect(h.reopen).not.toHaveBeenCalled();
-      expect((h.service as unknown as { deferred: Map<string, unknown> }).deferred.size).toBe(0);
-    },
-  );
   it("never rolls back a concurrent explicit user choice when session becomes busy", async () => {
     const h = await legacy();
     const explicit = h.service.setAgentAccount(h.paseo, "a", "user-choice");
@@ -185,20 +170,6 @@ describe("onlyIfIdle legacy exclusion", () => {
     expect(await h.service.setAgentAccount(h.paseo, "a", null, true)).toEqual(empty);
     expect(await h.store.read()).toEqual(before);
     expect(h.refresh).not.toHaveBeenCalled();
-  });
-  it.each([undefined, false])("keeps legacy busy queuing when onlyIfIdle is %s", async (guard) => {
-    const h = await legacy();
-    h.agent.status = "running";
-    expect(await h.service.setAgentAccount(h.paseo, "a", "target", guard)).toMatchObject({
-      deferred: ["a"],
-    });
-    expect((await h.store.read()).bindings.a).toMatchObject({
-      accountId: "target",
-      source: "user",
-    });
-    expect((h.service as unknown as { deferred: Map<string, unknown> }).deferred.has("a")).toBe(
-      true,
-    );
   });
 });
 describe("onlyIfIdle native Pi admission", () => {

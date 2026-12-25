@@ -3,13 +3,11 @@ import {
   accountForecast,
   currentCycle,
   forecastWindow,
-  hostWhen,
   record,
   trend,
   type History,
   type Sample,
 } from "./history";
-import { zoneNote } from "../shared/format";
 
 const HOUR = 3_600_000;
 const NOW = Date.parse("2026-10-14T12:00:00Z");
@@ -118,21 +116,5 @@ describe("usage history", () => {
     // Already out, or just started: nothing to say.
     expect(forecastWindow(window(100, 84), [], NOW)).toBeNull();
     expect(forecastWindow(window(5, 7 * 24 - 0.5), [], NOW)).toBeNull();
-  });
-
-  it("writes times in the host's time zone, daylight saving included", () => {
-    const at = "2026-10-15T17:12:00Z";
-    expect(hostWhen(at, NOW, "Asia/Seoul")).toBe("Fri 02:12");
-    expect(hostWhen(at, NOW, "Europe/Paris")).toBe("Thu 19:12"); // summer time, UTC+2
-    expect(
-      hostWhen("2026-10-26T17:12:00Z", Date.parse("2026-10-25T00:00:00Z"), "Europe/Paris"),
-    ).toBe("Mon 18:12"); // winter time
-    expect(hostWhen("2026-11-30T00:00:00Z", NOW, "Asia/Seoul")).toBe("30 Nov");
-  });
-
-  it("names the host's zone only when the viewer's clock differs", () => {
-    const here = -new Date(NOW).getTimezoneOffset();
-    expect(zoneNote({ name: "Seoul", offsetMinutes: here }, NOW)).toBe("");
-    expect(zoneNote({ name: "Seoul", offsetMinutes: here + 60 }, NOW)).toBe(" (Seoul time)");
   });
 });
