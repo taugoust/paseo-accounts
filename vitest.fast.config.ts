@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     ...config.test,
     include: [
+      "test/projects-tab.test.ts",
       "server/activity.test.ts",
       "server/alerts.test.ts",
       "server/claude-bridge-routes.test.ts",
