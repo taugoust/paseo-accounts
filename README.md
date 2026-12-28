@@ -76,6 +76,9 @@ Then open **Accounts** in the sidebar.
 
 ### Project folders
 
+Pi accounts do not yet support project-folder routing. Choose a default in Accounts,
+or change an individual Pi agent's account in Agents instead.
+
 Press the folder button on an account card and list folders, one per line (`~/code/web-app`). Then:
 
 - Agents whose working folder is in one of them (or below it) use that account. The deepest matching folder wins.

@@ -25,6 +25,11 @@ export function ProjectsTab({
   const toast = useToast();
   const colors = theme.colors;
   const [adding, setAdding] = useState(false);
+  const accounts = state.accounts.filter(
+    (account) => account.family !== "pi" && account.status !== "signed_out",
+  );
+  const hasPi =
+    state.installed.includes("pi") || state.accounts.some((account) => account.family === "pi");
   const rules = state.accounts.flatMap((account) =>
     account.folders.map((path) => ({ path, account })),
   );
@@ -63,26 +68,35 @@ export function ProjectsTab({
           tone="primary"
           icon="FolderPlus"
           label="Add folder"
+          disabled={accounts.length === 0}
           onPress={() => setAdding(true)}
         />
       </View>
+      {hasPi ? (
+        <Text style={text.muted}>
+          Project folder routing is not supported for Pi accounts yet. Choose a default in Accounts,
+          or change an individual Pi agent's account in Agents.
+        </Text>
+      ) : null}
       {rules.length === 0 ? (
-        <View
-          style={{
-            borderRadius: 8,
-            borderWidth: 1,
-            backgroundColor: colors.surface1,
-            borderColor: colors.border,
-            padding: 16,
-            alignItems: "center",
-            gap: 4,
-          }}
-        >
-          <Text style={text.strong}>No project folders yet</Text>
-          <Text style={[text.small, { textAlign: "center" }]}>
-            Give a client project its own subscription, so its work never eats into the others.
-          </Text>
-        </View>
+        hasPi && accounts.length === 0 ? null : (
+          <View
+            style={{
+              borderRadius: 8,
+              borderWidth: 1,
+              backgroundColor: colors.surface1,
+              borderColor: colors.border,
+              padding: 16,
+              alignItems: "center",
+              gap: 4,
+            }}
+          >
+            <Text style={text.strong}>No project folders yet</Text>
+            <Text style={[text.small, { textAlign: "center" }]}>
+              Give a client project its own subscription, so its work never eats into the others.
+            </Text>
+          </View>
+        )
       ) : (
         <View
           style={{
@@ -144,7 +158,7 @@ export function ProjectsTab({
       {adding ? (
         <AddFolderModal
           theme={theme}
-          state={state}
+          accounts={accounts}
           store={store}
           onClose={() => setAdding(false)}
         />
@@ -155,12 +169,12 @@ export function ProjectsTab({
 
 function AddFolderModal({
   theme,
-  state,
+  accounts,
   store,
   onClose,
 }: {
   theme: Theme;
-  state: StateView;
+  accounts: AccountView[];
   store: AccountsStore;
   onClose(): void;
 }) {
@@ -170,9 +184,6 @@ function AddFolderModal({
   const [path, setPath] = useState("");
   const [accountId, setAccountId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const accounts = state.accounts.filter(
-    (account) => account.family !== "pi" && account.status !== "signed_out",
-  );
   const chosen = accounts.find((account) => account.id === accountId);
   const inputStyle = useMemo(
     () => ({
